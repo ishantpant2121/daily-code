@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add versioned SHA-256 fingerprints for ordered CSV column names and inferred types, excluding row-level data and profiling metadata.
+
 - Add prediction-interval diagnostics for empirical coverage, interval width, Winkler score, and descriptive cohort summaries.
 - Stabilize mean and median interval-width aggregation when large finite widths would overflow intermediate sums.
 
