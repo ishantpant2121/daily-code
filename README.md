@@ -54,6 +54,11 @@ first record is treated as the header. Malformed rows are reported rather than s
 are empty strings, **NA**, **N/A**, **null**, **none**, and **nan** (case-insensitive
 after trim).
 
+Schema fingerprints are available through `schema_fingerprint(profile)`.
+They provide a stable SHA-256 identifier for ordered column names and inferred
+types, excluding file contents and profiling metadata. See
+[CSV schema fingerprints](docs/csv_schema_fingerprints.md).
+
 ## DSA examples
 
 - **day1.py**: hash map, two pointers, and sliding window.
