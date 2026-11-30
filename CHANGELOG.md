@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add declarative CSV quality contracts for required/extra columns, ordering, row counts, inferred types, null rates, numeric bounds, and existing structural diagnostics; include tests, documentation, and an example.
+
 - Add versioned SHA-256 fingerprints for ordered CSV column names and inferred types, excluding row-level data and profiling metadata.
 
 - Add prediction-interval diagnostics for empirical coverage, interval width, Winkler score, and descriptive cohort summaries.
