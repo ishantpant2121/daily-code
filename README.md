@@ -59,6 +59,12 @@ They provide a stable SHA-256 identifier for ordered column names and inferred
 types, excluding file contents and profiling metadata. See
 [CSV schema fingerprints](docs/csv_schema_fingerprints.md).
 
+Declarative quality contracts are available through `ColumnRule`, `QualityRules`,
+and `validate_profile`. They check required/extra columns, order, row-count bounds,
+inferred types, nullability/null fractions, numeric ranges, and profiler structural
+issues without retaining source rows. See [CSV quality contracts](docs/csv_quality_contracts.md)
+and run `python examples/csv_quality_contract.py examples/sales.csv`.
+
 ## DSA examples
 
 - **day1.py**: hash map, two pointers, and sliding window.
