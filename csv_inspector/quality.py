@@ -108,7 +108,8 @@ def _validate_rules(rules: QualityRules) -> None:
         ):
             raise ValueError(f"max_null_fraction for {rule.name!r} must be between 0 and 1")
         if not isinstance(rule.allowed_types, tuple) or any(
-            item not in _KNOWN_TYPES for item in rule.allowed_types
+            not isinstance(item, str) or item not in _KNOWN_TYPES
+            for item in rule.allowed_types
         ):
             raise ValueError(f"allowed_types for {rule.name!r} contains an unknown type")
         lower = _bound(rule.min_value, f"min_value for {rule.name!r}")
@@ -180,6 +181,13 @@ def validate_profile(profile: CSVProfile, rules: QualityRules) -> QualityReport:
         observed_max = _bound(column.max_value, f"observed maximum for {rule.name!r}")
         lower = _bound(rule.min_value, f"min_value for {rule.name!r}")
         upper = _bound(rule.max_value, f"max_value for {rule.name!r}")
+        if (lower is not None or upper is not None) and column.inferred_type not in {"integer", "number"}:
+            findings.append(QualityFinding(
+                "numeric_bound_not_applicable",
+                f"Numeric bounds for {rule.name!r} cannot be checked for inferred type "
+                f"{column.inferred_type!r}",
+                rule.name,
+            ))
         if lower is not None and observed_min is not None and observed_min < lower:
             findings.append(QualityFinding(
                 "below_minimum",
