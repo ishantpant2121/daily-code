@@ -75,6 +75,16 @@ class CSVQualityTests(unittest.TestCase):
             validate_profile(profile, rules).findings[0].code, "type_not_allowed"
         )
 
+    def test_numeric_bounds_on_non_numeric_column_are_reported(self):
+        profile = self.profile("name\nAda\nGrace\n")
+        report = validate_profile(
+            profile, QualityRules((ColumnRule("name", min_value=0),))
+        )
+        self.assertEqual(
+            [finding.code for finding in report.findings],
+            ["numeric_bound_not_applicable"],
+        )
+
     def test_minimum_row_count(self):
         profile = self.profile("id\n1\n2\n")
         report = validate_profile(profile, QualityRules((), min_rows=3, max_rows=4))
