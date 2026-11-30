@@ -75,12 +75,15 @@ class CSVQualityTests(unittest.TestCase):
             validate_profile(profile, rules).findings[0].code, "type_not_allowed"
         )
 
-    def test_row_count_limits(self):
+    def test_minimum_row_count(self):
         profile = self.profile("id\n1\n2\n")
-        report = validate_profile(profile, QualityRules((), min_rows=3, max_rows=1))
-        self.assertEqual(
-            {item.code for item in report.findings}, {"min_rows", "max_rows"}
-        )
+        report = validate_profile(profile, QualityRules((), min_rows=3, max_rows=4))
+        self.assertEqual([item.code for item in report.findings], ["min_rows"])
+
+    def test_maximum_row_count(self):
+        profile = self.profile("id\n1\n2\n")
+        report = validate_profile(profile, QualityRules((), max_rows=1))
+        self.assertEqual([item.code for item in report.findings], ["max_rows"])
 
     def test_structural_profile_issues_fail_contract(self):
         profile = self.profile("id,id\n1,2,3\n")
@@ -101,6 +104,8 @@ class CSVQualityTests(unittest.TestCase):
             validate_profile(profile, QualityRules((
                 ColumnRule("id", min_value=5, max_value=2),
             )))
+        with self.assertRaises(ValueError):
+            validate_profile(profile, QualityRules((), min_rows=3, max_rows=2))
 
     def test_non_profile_and_non_rules_are_rejected(self):
         profile = self.profile("id\n1\n")
