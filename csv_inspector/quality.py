@@ -100,11 +100,14 @@ def _validate_rules(rules: QualityRules) -> None:
         names.append(rule.name)
         if type(rule.required) is not bool or type(rule.nullable) is not bool:
             raise ValueError(f"boolean options for {rule.name!r} must be booleans")
+        fraction = rule.max_null_fraction
+        # Check the range before any float conversion: math.isfinite() converts
+        # integers to float and raises OverflowError for arbitrarily large ints.
+        # Ordered comparisons also reject NaN and both infinities.
         if (
-            isinstance(rule.max_null_fraction, bool)
-            or not isinstance(rule.max_null_fraction, (int, float))
-            or not isfinite(rule.max_null_fraction)
-            or not 0.0 <= rule.max_null_fraction <= 1.0
+            type(fraction) not in (int, float)
+            or not 0.0 <= fraction <= 1.0
+            or (type(fraction) is float and not isfinite(fraction))
         ):
             raise ValueError(f"max_null_fraction for {rule.name!r} must be between 0 and 1")
         if not isinstance(rule.allowed_types, tuple) or any(
