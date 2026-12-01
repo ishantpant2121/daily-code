@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Reject invalid CSV quality-contract null fractions consistently, including arbitrarily large integers and non-finite floats, without leaking numeric-conversion overflow errors.
+
 - Add declarative CSV quality contracts for required/extra columns, ordering, row counts, inferred types, null rates, numeric bounds, and existing structural diagnostics; include tests, documentation, and an example.
 
 - Add versioned SHA-256 fingerprints for ordered CSV column names and inferred types, excluding row-level data and profiling metadata.
@@ -59,6 +61,7 @@
 - Added silhouette, adjusted Rand, and Davies-Bouldin clustering metrics.
 - Added permutation feature importance, learning/validation curves, and bootstrap score intervals.
 - Added binary reliability curves, expected calibration error, and maximum calibration error.
+
 - Added focused examples, usage guides, and regression/integration coverage for advanced evaluation tools.
 
 - Synchronized the CLI and built distribution version through the package version source.
