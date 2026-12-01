@@ -1,4 +1,5 @@
 """Tests for declarative CSV quality contracts."""
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -116,6 +117,27 @@ class CSVQualityTests(unittest.TestCase):
             )))
         with self.assertRaises(ValueError):
             validate_profile(profile, QualityRules((), min_rows=3, max_rows=2))
+
+    def test_null_fraction_rejects_non_finite_and_huge_values_cleanly(self):
+        profile = self.profile("id\n1\n")
+        invalid = (math.nan, math.inf, -math.inf, 10 ** 10000, -(10 ** 10000), True)
+        for value in invalid:
+            with self.subTest(value_type=type(value).__name__):
+                with self.assertRaises(ValueError):
+                    validate_profile(
+                        profile,
+                        QualityRules((ColumnRule("id", max_null_fraction=value),)),
+                    )
+
+    def test_null_fraction_accepts_exact_boundaries(self):
+        profile = self.profile("id\n1\n")
+        for value in (0, 0.0, 1, 1.0):
+            with self.subTest(value=value):
+                report = validate_profile(
+                    profile,
+                    QualityRules((ColumnRule("id", max_null_fraction=value),)),
+                )
+                self.assertTrue(report.passed)
 
     def test_non_profile_and_non_rules_are_rejected(self):
         profile = self.profile("id\n1\n")
