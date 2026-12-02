@@ -45,7 +45,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         self.assertEqual([f.code for f in report.findings], ["value_not_allowed", "pattern_mismatch"])
 
     def test_non_nullable_empty_value(self):
-        report = self.validate("name\nAda\n\n", RowQualityRules((RowRule("name", nullable=False),)))
+        report = self.validate('name\nAda\n""\n', RowQualityRules((RowRule("name", nullable=False),)))
         self.assertEqual([f.code for f in report.findings], ["null_not_allowed"])
 
     def test_uniqueness_reports_later_duplicate(self):
