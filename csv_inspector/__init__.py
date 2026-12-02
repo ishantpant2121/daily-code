@@ -4,10 +4,12 @@ from .models import CSVProfile, ColumnProfile, RowIssue
 from .profiler import CSVInspectionError, profile_csv
 from .fingerprint import schema_fingerprint
 from .quality import ColumnRule, QualityFinding, QualityReport, QualityRules, validate_profile
+from .row_quality import RowFinding, RowQualityReport, RowQualityRules, RowRule, validate_csv_rows
 
 __all__ = [
     "CSVInspectionError", "CSVProfile", "ColumnProfile", "RowIssue",
     "profile_csv", "schema_fingerprint", "ColumnRule", "QualityFinding",
-    "QualityReport", "QualityRules", "validate_profile",
+    "QualityReport", "QualityRules", "validate_profile", "RowFinding",
+    "RowQualityReport", "RowQualityRules", "RowRule", "validate_csv_rows",
 ]
 __version__ = "0.2.0"
