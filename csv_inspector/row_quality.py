@@ -1,0 +1,183 @@
+"""Streaming row-level CSV quality checks.
+
+Rows are read once and never retained. Uniqueness rules retain the distinct
+values for their selected columns; all other checks use bounded state.
+"""
+import csv
+import re
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+
+@dataclass(frozen=True, slots=True)
+class RowRule:
+    """Value constraints for one named column."""
+    name: str
+    required: bool = True
+    nullable: bool = True
+    allowed_values: tuple[str, ...] = ()
+    pattern: str | None = None
+    unique: bool = False
+    min_value: str | int | float | None = None
+    max_value: str | int | float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RowQualityRules:
+    """Rules applied to individual CSV records."""
+    columns: tuple[RowRule, ...]
+    allow_extra_columns: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class RowFinding:
+    """One diagnostic; row numbers are logical CSV record numbers."""
+    code: str
+    message: str
+    row_number: int | None = None
+    column: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RowQualityReport:
+    """Summary of a streaming validation pass."""
+    rows_checked: int
+    findings: tuple[RowFinding, ...]
+    total_findings: int
+    truncated_findings: int
+
+    @property
+    def passed(self) -> bool:
+        return self.total_findings == 0
+
+
+def _decimal(value, field):
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"{field} must be a finite number")
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError(f"{field} must be a finite number") from None
+    if not number.is_finite():
+        raise ValueError(f"{field} must be a finite number")
+    return number
+
+
+def _prepare(rules):
+    if not isinstance(rules, RowQualityRules):
+        raise TypeError("rules must be a RowQualityRules instance")
+    if type(rules.allow_extra_columns) is not bool:
+        raise ValueError("allow_extra_columns must be a boolean")
+    if not isinstance(rules.columns, tuple):
+        raise ValueError("columns must be a tuple of RowRule instances")
+    prepared = {}
+    for rule in rules.columns:
+        if not isinstance(rule, RowRule):
+            raise ValueError("columns must contain only RowRule instances")
+        if not isinstance(rule.name, str) or not rule.name:
+            raise ValueError("rule names must be non-empty strings")
+        if rule.name in prepared:
+            raise ValueError(f"duplicate rule for column {rule.name!r}")
+        if any(type(value) is not bool for value in (rule.required, rule.nullable, rule.unique)):
+            raise ValueError(f"boolean options for {rule.name!r} must be booleans")
+        if not isinstance(rule.allowed_values, tuple) or any(not isinstance(v, str) for v in rule.allowed_values):
+            raise ValueError(f"allowed_values for {rule.name!r} must be a tuple of strings")
+        if rule.pattern is not None and not isinstance(rule.pattern, str):
+            raise ValueError(f"pattern for {rule.name!r} must be a string")
+        try:
+            pattern = re.compile(rule.pattern) if rule.pattern is not None else None
+        except re.error as exc:
+            raise ValueError(f"invalid pattern for {rule.name!r}: {exc}") from None
+        lower = _decimal(rule.min_value, f"min_value for {rule.name!r}")
+        upper = _decimal(rule.max_value, f"max_value for {rule.name!r}")
+        if lower is not None and upper is not None and lower > upper:
+            raise ValueError(f"min_value exceeds max_value for {rule.name!r}")
+        prepared[rule.name] = (rule, pattern, lower, upper)
+    return prepared
+
+
+def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_findings=100):
+    """Validate every record without retaining source rows.
+
+    Uniqueness checks retain the set of observed non-null values for each
+    selected column. All other checks use constant state plus bounded findings.
+    """
+    prepared = _prepare(rules)
+    if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in {"\r", "\n", '"'}:
+        raise ValueError("delimiter must be one non-newline, non-quote character")
+    if not isinstance(encoding, str) or not encoding.strip():
+        raise ValueError("encoding must be a non-empty string")
+    if type(max_findings) is not int or max_findings < 1:
+        raise ValueError("max_findings must be a positive integer")
+    source = Path(path)
+    if not source.is_file():
+        raise FileNotFoundError(source)
+
+    findings = []
+    total = 0
+
+    def add(code, message, row=None, column=None):
+        nonlocal total
+        total += 1
+        if len(findings) < max_findings:
+            findings.append(RowFinding(code, message, row, column))
+
+    seen = {name: set() for name, item in prepared.items() if item[0].unique}
+    with source.open("r", encoding=encoding, newline="") as handle:
+        reader = csv.reader(handle, delimiter=delimiter, strict=True)
+        try:
+            headers = next(reader)
+        except StopIteration:
+            raise ValueError("CSV file is empty or has no header") from None
+        if not headers:
+            raise ValueError("CSV header is blank")
+        if len(headers) != len(set(headers)):
+            raise ValueError("duplicate CSV headers are ambiguous for row rules")
+        positions = {name: index for index, name in enumerate(headers)}
+        for name, (rule, _, _, _) in prepared.items():
+            if name not in positions and rule.required:
+                add("missing_column", f"Required column {name!r} is missing", column=name)
+        if not rules.allow_extra_columns:
+            expected = set(prepared)
+            for name in headers:
+                if name not in expected:
+                    add("unexpected_column", f"Unexpected column {name!r}", column=name)
+
+        rows = 0
+        try:
+            for row in reader:
+                rows += 1
+                record = rows + 1
+                if len(row) != len(headers):
+                    add("row_width_mismatch", f"Record {record} has {len(row)} fields; expected {len(headers)}", record)
+                for name, (rule, pattern, lower, upper) in prepared.items():
+                    if name not in positions:
+                        continue
+                    index = positions[name]
+                    value = row[index] if index < len(row) else ""
+                    if value == "":
+                        if not rule.nullable:
+                            add("null_not_allowed", f"Column {name!r} is empty", record, name)
+                        continue
+                    if rule.allowed_values and value not in rule.allowed_values:
+                        add("value_not_allowed", f"Value {value!r} is not allowed", record, name)
+                    if pattern is not None and pattern.fullmatch(value) is None:
+                        add("pattern_mismatch", f"Value {value!r} does not match the required pattern", record, name)
+                    if lower is not None or upper is not None:
+                        number = _decimal(value, f"value in {name!r} at record {record}")
+                        if lower is not None and number < lower:
+                            add("below_minimum", f"Value {value!r} is below {lower}", record, name)
+                        if upper is not None and number > upper:
+                            add("above_maximum", f"Value {value!r} is above {upper}", record, name)
+                    if rule.unique:
+                        if value in seen[name]:
+                            add("duplicate_value", f"Value {value!r} is not unique", record, name)
+                        else:
+                            seen[name].add(value)
+        except csv.Error as exc:
+            raise ValueError(f"malformed CSV near physical line {reader.line_num}: {exc}") from exc
+
+    return RowQualityReport(rows, tuple(findings), total, total - len(findings))
