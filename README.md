@@ -65,6 +65,28 @@ inferred types, nullability/null fractions, numeric ranges, and profiler structu
 issues without retaining source rows. See [CSV quality contracts](docs/csv_quality_contracts.md)
 and run `python examples/csv_quality_contract.py examples/sales.csv`.
 
+## Streaming row-level CSV quality checks
+
+Profile contracts validate summaries; row-level contracts inspect actual values.
+Use `RowRule` and `validate_csv_rows` for allowed values, regular expressions,
+uniqueness, nullability, and decimal numeric bounds:
+
+~~~python
+from csv_inspector import RowRule, RowQualityRules, validate_csv_rows
+
+rules = RowQualityRules((
+    RowRule("id", nullable=False, unique=True, pattern=r"[0-9]+"),
+    RowRule("status", allowed_values=("active", "inactive")),
+    RowRule("amount", min_value=0),
+))
+report = validate_csv_rows("exports.csv", rules, max_findings=100)
+print(report.passed, report.rows_checked, report.total_findings)
+~~~
+
+Rows are streamed and findings are bounded. Uniqueness checks retain observed
+values for selected columns. See [streaming row-level validation](docs/csv_row_quality.md)
+and run `python examples/csv_row_quality.py examples/sales.csv`.
+
 ## DSA examples
 
 - **day1.py**: hash map, two pointers, and sliding window.
