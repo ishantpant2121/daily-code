@@ -139,7 +139,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         )
         self.assertEqual(
             [f.column for f in report.findings],
-            ["country, account", "account, email"],
+            ["account, email", "country, account"],
         )
 
     def test_invalid_limits_and_delimiters(self):
