@@ -87,6 +87,61 @@ class StreamingRowQualityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.validate("amount\nnot-a-number\n", RowQualityRules((RowRule("amount", min_value=0),)))
 
+    def test_composite_key_uniqueness_reports_later_duplicate(self):
+        report = self.validate(
+            "country,account\nIN,100\nUS,100\nIN,100\n",
+            RowQualityRules(
+                (RowRule("country"), RowRule("account")),
+                unique_together=(("country", "account"),),
+            ),
+        )
+        self.assertEqual(
+            [(f.code, f.row_number, f.column) for f in report.findings],
+            [("duplicate_combination", 4, "country, account")],
+        )
+
+    def test_composite_key_ignores_rows_with_any_empty_component(self):
+        report = self.validate(
+            'country,account\nIN,100\nIN,""\nIN,""\n,100\n,100\n',
+            RowQualityRules(
+                (RowRule("country"), RowRule("account")),
+                unique_together=(("country", "account"),),
+            ),
+        )
+        self.assertTrue(report.passed)
+        self.assertEqual(report.rows_checked, 5)
+
+    def test_composite_key_rules_are_validated(self):
+        invalid = (
+            (("id",),),
+            (("id", "id"),),
+            (("id", "missing"),),
+            (("id", "id2"), ("id", "id2")),
+        )
+        for combinations in invalid:
+            with self.subTest(combinations=combinations):
+                with self.assertRaises(ValueError):
+                    self.validate(
+                        "id,id2\n1,2\n",
+                        RowQualityRules(
+                            (RowRule("id"), RowRule("id2")),
+                            unique_together=combinations,
+                        ),
+                    )
+
+    def test_multiple_composite_keys_are_checked_independently(self):
+        report = self.validate(
+            "country,account,email\nIN,1,a\nUS,1,a\nIN,1,b\n",
+            RowQualityRules(
+                (RowRule("country"), RowRule("account"), RowRule("email")),
+                unique_together=(("country", "account"), ("account", "email")),
+            ),
+        )
+        self.assertEqual(
+            [f.column for f in report.findings],
+            ["country, account", "account, email"],
+        )
+
     def test_invalid_limits_and_delimiters(self):
         with self.assertRaises(ValueError):
             self.validate("id\n1\n", RowQualityRules(()), max_findings=0)

@@ -36,3 +36,27 @@ Records are read once and are not retained. Findings are capped by `max_findings
 Row numbers are logical CSV record numbers: the header is record 1, so the first data record is 2. Quoted fields containing newlines remain one logical record. Numeric bounds use `Decimal(str(value))` to avoid binary floating-point comparison surprises.
 
 This API complements `validate_profile`: use profile validation for checks against existing metadata, and row validation when actual values must be examined. It uses only Python's standard library.
+
+## Composite-key uniqueness
+
+Use `unique_together` when no single field is a reliable identifier:
+
+```python
+rules = RowQualityRules(
+    (
+        RowRule("country_code"),
+        RowRule("government_id"),
+        RowRule("name"),
+    ),
+    unique_together=(("country_code", "government_id"),),
+)
+report = validate_csv_rows("customers.csv", rules)
+```
+
+Each key must contain at least two distinct column names, and every name must
+also have a `RowRule`. Multiple composite keys are checked independently.
+A record is excluded from a composite-key check when **any** component is an
+empty field. This explicit policy avoids treating incomplete identifiers as
+valid keys or accidentally grouping unrelated partial values. Composite
+uniqueness retains each observed non-null tuple in memory, so its memory use
+grows with the number of distinct complete keys.

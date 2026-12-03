@@ -13,7 +13,9 @@ def main():
         RowRule("id", nullable=False, unique=True, pattern=r"[0-9]+"),
         RowRule("status", allowed_values=("active", "inactive")),
         RowRule("amount", min_value=0),
-    ))
+        RowRule("country_code"),
+        RowRule("government_id"),
+    ), unique_together=(("country_code", "government_id"),))
     report = validate_csv_rows(args.path, rules, max_findings=args.max_findings)
     for finding in report.findings:
         location = f"record {finding.row_number}" if finding.row_number else "header"

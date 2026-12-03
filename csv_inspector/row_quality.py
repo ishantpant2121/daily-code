@@ -28,6 +28,7 @@ class RowQualityRules:
     """Rules applied to individual CSV records."""
     columns: tuple[RowRule, ...]
     allow_extra_columns: bool = True
+    unique_together: tuple[tuple[str, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +97,21 @@ def _prepare(rules):
         if lower is not None and upper is not None and lower > upper:
             raise ValueError(f"min_value exceeds max_value for {rule.name!r}")
         prepared[rule.name] = (rule, pattern, lower, upper)
+    if not isinstance(rules.unique_together, tuple):
+        raise ValueError("unique_together must be a tuple of column-name tuples")
+    combinations = set()
+    for columns in rules.unique_together:
+        if not isinstance(columns, tuple) or len(columns) < 2:
+            raise ValueError("each unique_together rule must contain at least two columns")
+        if any(not isinstance(name, str) or not name for name in columns):
+            raise ValueError("composite-key column names must be non-empty strings")
+        if len(set(columns)) != len(columns):
+            raise ValueError("composite-key columns must not repeat")
+        if any(name not in prepared for name in columns):
+            raise ValueError("composite-key columns must each have a RowRule")
+        if columns in combinations:
+            raise ValueError("duplicate composite-key rule")
+        combinations.add(columns)
     return prepared
 
 
@@ -126,6 +142,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
             findings.append(RowFinding(code, message, row, column))
 
     seen = {name: set() for name, item in prepared.items() if item[0].unique}
+    seen_combinations = {columns: set() for columns in rules.unique_together}
     with source.open("r", encoding=encoding, newline="") as handle:
         reader = csv.reader(handle, delimiter=delimiter, strict=True)
         try:
@@ -177,6 +194,26 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                             add("duplicate_value", f"Value {value!r} is not unique", record, name)
                         else:
                             seen[name].add(value)
+                for columns, observed in seen_combinations.items():
+                    # Match the documented policy: exclude a key when any
+                    # component is empty, rather than conflating partial keys.
+                    if any(name not in positions for name in columns):
+                        continue
+                    values = tuple(
+                        row[positions[name]] if positions[name] < len(row) else ""
+                        for name in columns
+                    )
+                    if any(value == "" for value in values):
+                        continue
+                    if values in observed:
+                        add(
+                            "duplicate_combination",
+                            f"Combination for columns {columns!r} is not unique",
+                            record,
+                            ", ".join(columns),
+                        )
+                    else:
+                        observed.add(values)
         except csv.Error as exc:
             raise ValueError(f"malformed CSV near physical line {reader.line_num}: {exc}") from exc
 

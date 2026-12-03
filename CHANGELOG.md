@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Add streaming row-level CSV quality validation for allowed values, full-match patterns, uniqueness, decimal numeric bounds, nullability, missing/extra columns, and bounded diagnostics; include tests, documentation, and an example.
+- Add streaming composite-key uniqueness checks for multiple CSV columns, with explicit incomplete-key handling, validation, tests, and documentation.\n\n- Add streaming row-level CSV quality validation for allowed values, full-match patterns, uniqueness, decimal numeric bounds, nullability, missing/extra columns, and bounded diagnostics; include tests, documentation, and an example.
 
 - Reject invalid CSV quality-contract null fractions consistently, including arbitrarily large integers and non-finite floats, without leaking numeric-conversion overflow errors.
 
