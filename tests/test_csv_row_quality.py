@@ -96,7 +96,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_quoted_newlines_count_as_one_logical_record(self):
         report = self.validate(
-            'id,note\\n1,"first line\\nsecond line"\\n1,"third line\\nfourth line"\\n',
+            'id,note\n1,"first line\nsecond line"\n1,"third line\nfourth line"\n',
             RowQualityRules((RowRule("id", unique=True),)),
         )
         self.assertEqual(report.rows_checked, 2)
@@ -108,7 +108,7 @@ class StreamingRowQualityTests(unittest.TestCase):
     def test_unterminated_quoted_field_reports_malformed_csv(self):
         with self.assertRaisesRegex(ValueError, r"malformed CSV near physical line 2"):
             self.validate(
-                'id,note\\n1,"unterminated\\n',
+                'id,note\n1,"unterminated\n',
                 RowQualityRules((RowRule("id"),)),
             )
 
