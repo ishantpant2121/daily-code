@@ -194,16 +194,16 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                             add("duplicate_value", f"Value {value!r} is not unique", record, name)
                         else:
                             seen[name].add(value)
-                for key in composite_keys:
-                    if any(name not in positions for name in key):
-                        continue
-                    values = tuple(row[positions[name]] if positions[name] < len(row) else "" for name in key)
-                    if any(value == "" for value in values):
-                        continue
-                    if values in seen_composite[key]:
-                        add("duplicate_composite_key", f"Combination {values!r} is not unique", record, ", ".join(key))
-                    else:
-                        seen_composite[key].add(values)
+            for key in composite_keys:
+                if any(name not in positions for name in key):
+                    continue
+                values = tuple(row[positions[name]] if positions[name] < len(row) else "" for name in key)
+                if any(value == "" for value in values):
+                    continue
+                if values in seen_composite[key]:
+                    add("duplicate_composite_key", f"Combination {values!r} is not unique", record, ", ".join(key))
+                else:
+                    seen_composite[key].add(values)
         except csv.Error as exc:
             raise ValueError(f"malformed CSV near physical line {reader.line_num}: {exc}") from exc
 
