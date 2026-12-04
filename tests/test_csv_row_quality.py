@@ -148,7 +148,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_multiple_composite_keys_report_duplicates_independently(self):
         report = self.validate(
-            "country,account,email\\nIN,1,a\\nUS,1,b\\nIN,2,c\\nUS,1,b\\nIN,2,c\\n",
+            "country,account,email\nIN,1,a\nUS,1,b\nIN,2,c\nUS,1,b\nIN,2,c\n",
             RowQualityRules(
                 (RowRule("country"), RowRule("account"), RowRule("email")),
                 unique_together=(("country", "account"), ("email", "country")),
