@@ -146,6 +146,24 @@ class StreamingRowQualityTests(unittest.TestCase):
         )
         self.assertTrue(report.passed)
 
+    def test_multiple_composite_keys_report_duplicates_independently(self):
+        report = self.validate(
+            "country,account,email\\nIN,1,a\\nUS,1,b\\nIN,2,c\\nUS,1,b\\nIN,2,c\\n",
+            RowQualityRules(
+                (RowRule("country"), RowRule("account"), RowRule("email")),
+                unique_together=(("country", "account"), ("email", "country")),
+            ),
+        )
+        self.assertEqual(
+            [(finding.row_number, finding.column) for finding in report.findings],
+            [
+                (5, "country, account"),
+                (5, "email, country"),
+                (6, "country, account"),
+                (6, "email, country"),
+            ],
+        )
+
     def test_invalid_composite_key_declarations_are_rejected(self):
         for keys in ((("id",),), (("id", "id"),), (("id", "missing"),), (("id", "name"), ("id", "name"))):
             with self.subTest(keys=keys):
