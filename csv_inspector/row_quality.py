@@ -28,6 +28,7 @@ class RowQualityRules:
     """Rules applied to individual CSV records."""
     columns: tuple[RowRule, ...]
     allow_extra_columns: bool = True
+    unique_together: tuple[tuple[str, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +74,8 @@ def _prepare(rules):
         raise ValueError("allow_extra_columns must be a boolean")
     if not isinstance(rules.columns, tuple):
         raise ValueError("columns must be a tuple of RowRule instances")
+    if not isinstance(rules.unique_together, tuple):
+        raise ValueError("unique_together must be a tuple of column-name tuples")
     prepared = {}
     for rule in rules.columns:
         if not isinstance(rule, RowRule):
@@ -96,7 +99,20 @@ def _prepare(rules):
         if lower is not None and upper is not None and lower > upper:
             raise ValueError(f"min_value exceeds max_value for {rule.name!r}")
         prepared[rule.name] = (rule, pattern, lower, upper)
-    return prepared
+    composite_keys = set()
+    for key in rules.unique_together:
+        if not isinstance(key, tuple) or len(key) < 2:
+            raise ValueError("each unique_together key must contain at least two column names")
+        if any(not isinstance(name, str) or not name for name in key):
+            raise ValueError("composite-key column names must be non-empty strings")
+        if len(set(key)) != len(key):
+            raise ValueError("a composite key cannot repeat a column name")
+        if any(name not in prepared for name in key):
+            raise ValueError("every composite-key column must have a RowRule")
+        if key in composite_keys:
+            raise ValueError("duplicate composite-key declaration")
+        composite_keys.add(key)
+    return prepared, rules.unique_together
 
 
 def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_findings=100):
@@ -105,7 +121,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
     Uniqueness checks retain the set of observed non-null values for each
     selected column. All other checks use constant state plus bounded findings.
     """
-    prepared = _prepare(rules)
+    prepared, composite_keys = _prepare(rules)
     if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in {"\r", "\n", '"'}:
         raise ValueError("delimiter must be one non-newline, non-quote character")
     if not isinstance(encoding, str) or not encoding.strip():
@@ -126,6 +142,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
             findings.append(RowFinding(code, message, row, column))
 
     seen = {name: set() for name, item in prepared.items() if item[0].unique}
+    seen_composite = {key: set() for key in composite_keys}
     with source.open("r", encoding=encoding, newline="") as handle:
         reader = csv.reader(handle, delimiter=delimiter, strict=True)
         try:
@@ -177,6 +194,16 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                             add("duplicate_value", f"Value {value!r} is not unique", record, name)
                         else:
                             seen[name].add(value)
+                for key in composite_keys:
+                    if any(name not in positions for name in key):
+                        continue
+                    values = tuple(row[positions[name]] if positions[name] < len(row) else "" for name in key)
+                    if any(value == "" for value in values):
+                        continue
+                    if values in seen_composite[key]:
+                        add("duplicate_composite_key", f"Combination {values!r} is not unique", record, ", ".join(key))
+                    else:
+                        seen_composite[key].add(values)
         except csv.Error as exc:
             raise ValueError(f"malformed CSV near physical line {reader.line_num}: {exc}") from exc
 
