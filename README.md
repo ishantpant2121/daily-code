@@ -87,6 +87,12 @@ Rows are streamed and findings are bounded. Uniqueness checks retain observed
 values for selected columns. See [streaming row-level validation](docs/csv_row_quality.md)
 and run `python examples/csv_row_quality.py examples/sales.csv`.
 
+Composite identifiers can be checked with `RowQualityRules(unique_together=...)`
+when uniqueness applies to a combination of columns, such as country code plus
+account number. Incomplete composite keys are skipped by the composite check and
+remain subject to each column's nullability rule. See the row-quality guide for
+validation and memory details.
+
 ## DSA examples
 
 - **day1.py**: hash map, two pointers, and sliding window.
