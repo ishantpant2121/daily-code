@@ -115,7 +115,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_composite_key_detects_duplicate_combinations_only(self):
         report = self.validate(
-            "country,account\\nIN,100\\nUS,100\\nIN,200\\nIN,100\\n",
+            "country,account\nIN,100\nUS,100\nIN,200\nIN,100\n",
             RowQualityRules(
                 (RowRule("country"), RowRule("account")),
                 unique_together=(("country", "account"),),
@@ -128,7 +128,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_composite_key_ignores_incomplete_values(self):
         report = self.validate(
-            'country,account\\nIN,100\\nIN,""\\nIN,""\\n',
+            'country,account\nIN,100\nIN,""\nIN,""\n',
             RowQualityRules(
                 (RowRule("country"), RowRule("account")),
                 unique_together=(("country", "account"),),
@@ -138,7 +138,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_multiple_composite_keys_are_checked_independently(self):
         report = self.validate(
-            "country,account,email\\nIN,1,a\\nUS,1,b\\nUK,2,a\\n",
+            "country,account,email\nIN,1,a\nUS,1,b\nUK,2,a\n",
             RowQualityRules(
                 (RowRule("country"), RowRule("account"), RowRule("email")),
                 unique_together=(("country", "account"), ("email", "country")),
@@ -150,7 +150,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         for keys in ((("id",),), (("id", "id"),), (("id", "missing"),), (("id", "name"), ("id", "name"))):
             with self.subTest(keys=keys):
                 with self.assertRaises(ValueError):
-                    self.validate("id,name\\n1,Ada\\n", RowQualityRules(
+                    self.validate("id,name\n1,Ada\n", RowQualityRules(
                         (RowRule("id"), RowRule("name")),
                         unique_together=keys,
                     ))
