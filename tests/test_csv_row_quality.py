@@ -177,7 +177,7 @@ class StreamingRowQualityTests(unittest.TestCase):
     def test_cross_column_comparison_reports_invalid_relationship(self):
         from csv_inspector.row_quality import RowComparison
         report = self.validate(
-            "minimum,maximum\\n1.10,2.20\\n5,4\\n3,3\\n",
+            "minimum,maximum\n1.10,2.20\n5,4\n3,3\n",
             RowQualityRules(
                 (RowRule("minimum"), RowRule("maximum")),
                 comparisons=(RowComparison("minimum", "<=", "maximum"),),
@@ -197,7 +197,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         for operator, left, right, expected in cases:
             with self.subTest(operator=operator):
                 report = self.validate(
-                    f"left,right\\n{left},{right}\\n",
+                    f"left,right\n{left},{right}\n",
                     RowQualityRules(
                         (RowRule("left"), RowRule("right")),
                         comparisons=(RowComparison("left", operator, "right"),),
@@ -208,7 +208,7 @@ class StreamingRowQualityTests(unittest.TestCase):
     def test_cross_column_comparison_skips_incomplete_values(self):
         from csv_inspector.row_quality import RowComparison
         report = self.validate(
-            'start,end\\n1,2\\n,""\\n3,\\n',
+            'start,end\n1,2\n,""\n3,\n',
             RowQualityRules(
                 (RowRule("start"), RowRule("end")),
                 comparisons=(RowComparison("start", "<=", "end"),),
@@ -228,7 +228,7 @@ class StreamingRowQualityTests(unittest.TestCase):
             with self.subTest(comparison=comparison):
                 with self.assertRaises(ValueError):
                     self.validate(
-                        "left,right\\n1,2\\n",
+                        "left,right\n1,2\n",
                         RowQualityRules(
                             (RowRule("left"), RowRule("right")),
                             comparisons=(comparison,),
@@ -239,7 +239,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         from csv_inspector.row_quality import RowComparison
         with self.assertRaisesRegex(ValueError, "must be a finite number"):
             self.validate(
-                "start,end\\ntoday,tomorrow\\n",
+                "start,end\ntoday,tomorrow\n",
                 RowQualityRules(
                     (RowRule("start"), RowRule("end")),
                     comparisons=(RowComparison("start", "<=", "end"),),
