@@ -177,7 +177,7 @@ class StreamingRowQualityTests(unittest.TestCase):
     def test_cross_column_comparison_reports_invalid_relationship(self):
         from csv_inspector.row_quality import RowComparison
         report = self.validate(
-            "minimum,maximum\n1.10,2.20\n5,4\n3,3\n",
+            "minimum,maximum\n1.10,2.20\n5,4\n4,3\n",
             RowQualityRules(
                 (RowRule("minimum"), RowRule("maximum")),
                 comparisons=(RowComparison("minimum", "<=", "maximum"),),
