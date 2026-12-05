@@ -427,3 +427,18 @@ These are educational, dependency-free implementations. Silhouette scoring is qu
 
 - **split_conformal.py** — dependency-free split conformal intervals for regression with finite-sample rank correction, empirical coverage, and mean interval width helpers. Calibration predictions must come from a model trained on a separate training split. See the [split conformal regression guide](docs/split_conformal_prediction.md) and run `python examples/split_conformal_regression.py`.
 - **interval_diagnostics.py** — held-out prediction-interval coverage, mean/median width, Winkler score, and descriptive per-group summaries. Supports unbounded conformal intervals. See [interval diagnostics](docs/interval_diagnostics.md) and run `python examples/interval_diagnostics.py`.
+
+
+Cross-column numeric relationships can also be enforced with `RowComparison`:
+
+~~~python
+from csv_inspector import RowComparison, RowQualityRules, RowRule, validate_csv_rows
+
+rules = RowQualityRules(
+    (RowRule("start_date_value"), RowRule("end_date_value")),
+    comparisons=(RowComparison("start_date_value", "<=", "end_date_value"),),
+)
+report = validate_csv_rows("ranges.csv", rules)
+~~~
+
+Comparisons support `<`, `<=`, `>`, `>=`, `==`, and `!=` using finite decimal arithmetic. Empty values are skipped by the comparison and remain governed by nullability rules. See [cross-column validation](docs/csv_row_quality.md#cross-column-numeric-comparisons).

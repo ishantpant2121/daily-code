@@ -64,3 +64,22 @@ A duplicate is reported on the later logical CSV record with code
 Composite uniqueness retains each observed complete tuple for every declared
 key, so memory grows with the number of distinct combinations. It is not a
 constant-memory operation on high-cardinality identifiers.
+
+
+## Cross-column numeric comparisons
+
+Use `RowComparison` when a valid row depends on the relationship between two numeric fields. For example, an order's minimum quantity must not exceed its maximum quantity:
+
+~~~python
+from csv_inspector import RowComparison, RowQualityRules, RowRule, validate_csv_rows
+
+rules = RowQualityRules(
+    columns=(RowRule("minimum"), RowRule("maximum")),
+    comparisons=(RowComparison("minimum", "<=", "maximum"),),
+)
+report = validate_csv_rows("ranges.csv", rules)
+~~~
+
+The supported operators are `<`, `<=`, `>`, `>=`, `==`, and `!=`. Both non-empty values are parsed as finite `Decimal` values, so comparisons are exact for decimal input. Empty values skip the comparison and remain subject to each column's nullability rule. A non-numeric or non-finite value raises `ValueError` rather than being silently accepted. Invalid operators, self-comparisons, and references without a corresponding `RowRule` are rejected before the CSV is read.
+
+A failed relationship produces a `column_comparison_failed` finding on the logical record and identifies the expression in its `column` field. Comparisons use constant additional state per row; only the configured, bounded finding collection is retained.

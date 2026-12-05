@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add declarative cross-column numeric comparisons to streaming CSV quality contracts, with finite Decimal arithmetic, explicit missing-value handling, validation, tests, documentation, and an example.
+
 - Add composite-key uniqueness checks to streaming row-level CSV quality contracts, with explicit incomplete-key handling and bounded findings.
 
 - Add streaming row-level CSV quality validation for allowed values, full-match patterns, uniqueness, decimal numeric bounds, nullability, missing/extra columns, and bounded diagnostics; include tests, documentation, and an example.

@@ -24,11 +24,20 @@ class RowRule:
 
 
 @dataclass(frozen=True, slots=True)
+class RowComparison:
+    """Numeric relationship required between two columns."""
+    left: str
+    operator: str
+    right: str
+
+
+@dataclass(frozen=True, slots=True)
 class RowQualityRules:
     """Rules applied to individual CSV records."""
     columns: tuple[RowRule, ...]
     allow_extra_columns: bool = True
     unique_together: tuple[tuple[str, ...], ...] = ()
+    comparisons: tuple[RowComparison, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +85,8 @@ def _prepare(rules):
         raise ValueError("columns must be a tuple of RowRule instances")
     if not isinstance(rules.unique_together, tuple):
         raise ValueError("unique_together must be a tuple of column-name tuples")
+    if not isinstance(rules.comparisons, tuple):
+        raise ValueError("comparisons must be a tuple of RowComparison instances")
     prepared = {}
     for rule in rules.columns:
         if not isinstance(rule, RowRule):
@@ -112,7 +123,22 @@ def _prepare(rules):
         if key in composite_keys:
             raise ValueError("duplicate composite-key declaration")
         composite_keys.add(key)
-    return prepared, rules.unique_together
+    comparisons = []
+    operators = {"<", "<=", ">", ">=", "==", "!="}
+    for comparison in rules.comparisons:
+        if not isinstance(comparison, RowComparison):
+            raise ValueError("comparisons must contain only RowComparison instances")
+        if (not isinstance(comparison.left, str) or not comparison.left
+                or not isinstance(comparison.right, str) or not comparison.right):
+            raise ValueError("comparison column names must be non-empty strings")
+        if comparison.left == comparison.right:
+            raise ValueError("a comparison must reference two different columns")
+        if not isinstance(comparison.operator, str) or comparison.operator not in operators:
+            raise ValueError(f"unsupported comparison operator: {comparison.operator!r}")
+        if comparison.left not in prepared or comparison.right not in prepared:
+            raise ValueError("every comparison column must have a RowRule")
+        comparisons.append(comparison)
+    return prepared, rules.unique_together, tuple(comparisons)
 
 
 def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_findings=100):
@@ -121,7 +147,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
     Uniqueness checks retain the set of observed non-null values for each
     selected column. All other checks use constant state plus bounded findings.
     """
-    prepared, composite_keys = _prepare(rules)
+    prepared, composite_keys, comparisons = _prepare(rules)
     if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in {"\r", "\n", '"'}:
         raise ValueError("delimiter must be one non-newline, non-quote character")
     if not isinstance(encoding, str) or not encoding.strip():
@@ -204,6 +230,27 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                         add("duplicate_composite_key", f"Combination {values!r} is not unique", record, ", ".join(key))
                     else:
                         seen_composite[key].add(values)
+                for comparison in comparisons:
+                    if comparison.left not in positions or comparison.right not in positions:
+                        continue
+                    left_index, right_index = positions[comparison.left], positions[comparison.right]
+                    left_value = row[left_index] if left_index < len(row) else ""
+                    right_value = row[right_index] if right_index < len(row) else ""
+                    if left_value == "" or right_value == "":
+                        continue
+                    left_number = _decimal(left_value, f"value in {comparison.left!r} at record {record}")
+                    right_number = _decimal(right_value, f"value in {comparison.right!r} at record {record}")
+                    valid = {
+                        "<": left_number < right_number,
+                        "<=": left_number <= right_number,
+                        ">": left_number > right_number,
+                        ">=": left_number >= right_number,
+                        "==": left_number == right_number,
+                        "!=": left_number != right_number,
+                    }[comparison.operator]
+                    if not valid:
+                        expression = f"{comparison.left} {comparison.operator} {comparison.right}"
+                        add("column_comparison_failed", f"Expected {expression}, got {left_value!r} and {right_value!r}", record, expression)
         except csv.Error as exc:
             raise ValueError(f"malformed CSV near physical line {reader.line_num}: {exc}") from exc
 
