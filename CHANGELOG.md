@@ -1,4 +1,4 @@
-## Unreleased
+## Unreleased\n\n- Added configurable, exact-match missing-value markers to streaming row validation, consistently applying nullability and skipping uniqueness and value comparisons for missing tokens.
 
 - Add declarative cross-column numeric comparisons to streaming CSV quality contracts, with finite Decimal arithmetic, explicit missing-value handling, validation, tests, documentation, and an example.
 
