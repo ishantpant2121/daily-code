@@ -24,6 +24,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Smoke-test installed CLI
         run: csv-inspector examples/sales.csv --strict
+      - name: Run cross-column CSV validation example
+        run: python examples/csv_cross_column_validation.py examples/csv_ranges.csv
       - name: Smoke-test installed learning modules outside the checkout
         run: |
           cd /tmp
@@ -280,3 +282,6 @@ jobs:
 
       - name: Run explicit-fold CV example
         run: python "$GITHUB_WORKSPACE/examples/predefined_cv.py"
+
+      - name: Run configurable missing-value example
+        run: python examples/csv_missing_values.py examples/missing_values.csv

@@ -64,3 +64,47 @@ A duplicate is reported on the later logical CSV record with code
 Composite uniqueness retains each observed complete tuple for every declared
 key, so memory grows with the number of distinct combinations. It is not a
 constant-memory operation on high-cardinality identifiers.
+
+
+## Cross-column numeric comparisons
+
+Use `RowComparison` when a valid row depends on the relationship between two numeric fields. For example, an order's minimum quantity must not exceed its maximum quantity:
+
+~~~python
+from csv_inspector import RowComparison, RowQualityRules, RowRule, validate_csv_rows
+
+rules = RowQualityRules(
+    columns=(RowRule("minimum"), RowRule("maximum")),
+    comparisons=(RowComparison("minimum", "<=", "maximum"),),
+)
+report = validate_csv_rows("ranges.csv", rules)
+~~~
+
+The supported operators are `<`, `<=`, `>`, `>=`, `==`, and `!=`. Both non-empty values are parsed as finite `Decimal` values, so comparisons are exact for decimal input. Empty values skip the comparison and remain subject to each column's nullability rule. A non-numeric or non-finite value raises `ValueError` rather than being silently accepted. Invalid operators, self-comparisons, and references without a corresponding `RowRule` are rejected before the CSV is read.
+
+A failed relationship produces a `column_comparison_failed` finding on the logical record and identifies the expression in its `column` field. Comparisons use constant additional state per row; only the configured, bounded finding collection is retained.
+
+
+## Configurable missing-value markers
+
+By default, only the empty CSV field is treated as missing. Supply exact,
+case-sensitive field strings through `RowQualityRules.missing_values` to
+recognize source-system sentinels such as `NA` and `NULL`:
+
+~~~python
+rules = RowQualityRules(
+    columns=(
+        RowRule("customer_id", nullable=False, unique=True),
+        RowRule("status", allowed_values=("active", "inactive")),
+    ),
+    missing_values=("", "NA", "NULL"),
+)
+~~~
+
+Every configured marker follows the same nullability policy as an empty field:
+non-nullable columns report `null_not_allowed`; nullable columns skip value
+constraints. Missing markers are excluded from single-column uniqueness,
+composite-key uniqueness, numeric bounds, and cross-column comparisons.
+Matching is exact and case-sensitive; whitespace is not stripped. Use
+`missing_values=()` when empty strings should be treated as ordinary values.
+The option must be a tuple of distinct strings.
