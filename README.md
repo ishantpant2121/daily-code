@@ -442,3 +442,12 @@ report = validate_csv_rows("ranges.csv", rules)
 ~~~
 
 Comparisons support `<`, `<=`, `>`, `>=`, `==`, and `!=` using finite decimal arithmetic. Empty values are skipped by the comparison and remain governed by nullability rules. See [cross-column validation](docs/csv_row_quality.md#cross-column-numeric-comparisons).
+
+
+Row-level CSV validation also supports configurable missing-value markers.
+The default is the empty field; use
+`RowQualityRules(..., missing_values=("", "NA", "NULL"))` to recognize
+exact, case-sensitive source-system sentinels. These markers share the
+column's nullability policy and are excluded from uniqueness, numeric bounds,
+composite keys, and comparisons. See the
+[CSV row-quality guide](docs/csv_row_quality.md#configurable-missing-value-markers).
