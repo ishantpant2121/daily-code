@@ -282,3 +282,6 @@ jobs:
 
       - name: Run explicit-fold CV example
         run: python "$GITHUB_WORKSPACE/examples/predefined_cv.py"
+
+      - name: Run configurable missing-value example
+        run: python examples/csv_missing_values.py examples/missing_values.csv
