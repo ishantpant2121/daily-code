@@ -38,6 +38,7 @@ class RowQualityRules:
     allow_extra_columns: bool = True
     unique_together: tuple[tuple[str, ...], ...] = ()
     comparisons: tuple[RowComparison, ...] = ()
+    missing_values: tuple[str, ...] = ("",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +88,12 @@ def _prepare(rules):
         raise ValueError("unique_together must be a tuple of column-name tuples")
     if not isinstance(rules.comparisons, tuple):
         raise ValueError("comparisons must be a tuple of RowComparison instances")
+    if (not isinstance(rules.missing_values, tuple)
+            or any(not isinstance(value, str) for value in rules.missing_values)):
+        raise ValueError("missing_values must be a tuple of strings")
+    if len(set(rules.missing_values)) != len(rules.missing_values):
+        raise ValueError("missing_values cannot contain duplicates")
+    missing_values = frozenset(rules.missing_values)
     prepared = {}
     for rule in rules.columns:
         if not isinstance(rule, RowRule):
@@ -138,7 +145,7 @@ def _prepare(rules):
         if comparison.left not in prepared or comparison.right not in prepared:
             raise ValueError("every comparison column must have a RowRule")
         comparisons.append(comparison)
-    return prepared, rules.unique_together, tuple(comparisons)
+    return prepared, rules.unique_together, tuple(comparisons), missing_values
 
 
 def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_findings=100):
@@ -146,8 +153,9 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
 
     Uniqueness checks retain the set of observed non-null values for each
     selected column. All other checks use constant state plus bounded findings.
+    ``missing_values`` controls which exact field strings are treated as null.
     """
-    prepared, composite_keys, comparisons = _prepare(rules)
+    prepared, composite_keys, comparisons, missing_values = _prepare(rules)
     if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in {"\r", "\n", '"'}:
         raise ValueError("delimiter must be one non-newline, non-quote character")
     if not isinstance(encoding, str) or not encoding.strip():
@@ -201,7 +209,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                         continue
                     index = positions[name]
                     value = row[index] if index < len(row) else ""
-                    if value == "":
+                    if value in missing_values:
                         if not rule.nullable:
                             add("null_not_allowed", f"Column {name!r} is empty", record, name)
                         continue
@@ -224,7 +232,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                     if any(name not in positions for name in key):
                         continue
                     values = tuple(row[positions[name]] if positions[name] < len(row) else "" for name in key)
-                    if any(value == "" for value in values):
+                    if any(value in missing_values for value in values):
                         continue
                     if values in seen_composite[key]:
                         add("duplicate_composite_key", f"Combination {values!r} is not unique", record, ", ".join(key))
@@ -236,7 +244,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                     left_index, right_index = positions[comparison.left], positions[comparison.right]
                     left_value = row[left_index] if left_index < len(row) else ""
                     right_value = row[right_index] if right_index < len(row) else ""
-                    if left_value == "" or right_value == "":
+                    if left_value in missing_values or right_value in missing_values:
                         continue
                     left_number = _decimal(left_value, f"value in {comparison.left!r} at record {record}")
                     right_number = _decimal(right_value, f"value in {comparison.right!r} at record {record}")
