@@ -211,7 +211,7 @@ def validate_csv_rows(path, rules, *, delimiter=",", encoding="utf-8-sig", max_f
                     value = row[index] if index < len(row) else ""
                     if value in missing_values:
                         if not rule.nullable:
-                            add("null_not_allowed", f"Column {name!r} is empty", record, name)
+                            add("null_not_allowed", f"Column {name!r} contains a configured missing value", record, name)
                         continue
                     if rule.allowed_values and value not in rule.allowed_values:
                         add("value_not_allowed", f"Value {value!r} is not allowed", record, name)
