@@ -330,13 +330,17 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_report_json_preserves_truncation_and_null_fields(self):
         report = self.validate(
-            "status\nok\nbad\nworse\n",
-            RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
+            "id,legacy\n1,x\n2,y\n",
+            RowQualityRules(
+                (RowRule("id"), RowRule("email")),
+                allow_extra_columns=False,
+            ),
             max_findings=1,
         )
         payload = json.loads(report.to_json())
         self.assertEqual(payload["summary"]["truncated_findings"], 1)
-        self.assertIsNone(payload["findings"][0]["column"])
+        self.assertIsNone(payload["findings"][0]["row_number"])
+        self.assertEqual(payload["findings"][0]["column"], "email")
 
     def test_report_json_rejects_invalid_indent(self):
         report = self.validate("id\n1\n", RowQualityRules((RowRule("id"),)))
