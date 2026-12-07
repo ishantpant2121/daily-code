@@ -1,4 +1,5 @@
 """Tests for streaming row-level CSV quality validation."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -310,6 +311,39 @@ class StreamingRowQualityTests(unittest.TestCase):
             [(item.code, item.row_number) for item in report.findings],
             [("duplicate_value", 3)],
         )
+
+
+    def test_report_json_is_versioned_and_round_trips(self):
+        report = self.validate(
+            "status\\nok\\nbad\\n",
+            RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
+            max_findings=1,
+        )
+        payload = report.to_dict()
+        self.assertEqual(payload["schema_version"], "1.0")
+        self.assertEqual(payload["summary"], {
+            "passed": False, "rows_checked": 2, "total_findings": 1,
+            "stored_findings": 1, "truncated_findings": 0,
+        })
+        self.assertEqual(json.loads(report.to_json()), payload)
+        self.assertEqual(json.loads(report.to_json(indent=None)), payload)
+
+    def test_report_json_preserves_truncation_and_null_fields(self):
+        report = self.validate(
+            "id,name\\n1,Ada\\n2,Bob\\n3,Cy\\n",
+            RowQualityRules((RowRule("id", unique=True),)),
+            max_findings=1,
+        )
+        payload = json.loads(report.to_json())
+        self.assertEqual(payload["summary"]["truncated_findings"], 1)
+        self.assertIsNone(payload["findings"][0]["column"])
+
+    def test_report_json_rejects_invalid_indent(self):
+        report = self.validate("id\\n1\\n", RowQualityRules((RowRule("id"),)))
+        for indent in (-1, True, 1.5, object()):
+            with self.subTest(indent=indent):
+                with self.assertRaises(ValueError):
+                    report.to_json(indent=indent)
 
 
 
