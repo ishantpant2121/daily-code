@@ -4,6 +4,7 @@ Rows are read once and never retained. Uniqueness rules retain the distinct
 values for their selected columns; all other checks use bounded state.
 """
 import csv
+import json
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -61,6 +62,34 @@ class RowQualityReport:
     @property
     def passed(self) -> bool:
         return self.total_findings == 0
+
+    def to_dict(self) -> dict:
+        """Return a versioned, JSON-compatible report."""
+        return {
+            "schema_version": "1.0",
+            "summary": {
+                "passed": self.passed,
+                "rows_checked": self.rows_checked,
+                "total_findings": self.total_findings,
+                "stored_findings": len(self.findings),
+                "truncated_findings": self.truncated_findings,
+            },
+            "findings": [
+                {"code": item.code, "message": item.message,
+                 "row_number": item.row_number, "column": item.column}
+                for item in self.findings
+            ],
+        }
+
+    def to_json(self, *, indent=2) -> str:
+        """Return deterministic, standards-compliant JSON."""
+        if (indent is not None and
+                (isinstance(indent, bool) or
+                 not isinstance(indent, (int, str)) or
+                 (isinstance(indent, int) and indent < 0))):
+            raise ValueError("indent must be None, a non-negative integer, or a string")
+        return json.dumps(self.to_dict(), ensure_ascii=False, allow_nan=False,
+                          sort_keys=True, indent=indent)
 
 
 def _decimal(value, field):
