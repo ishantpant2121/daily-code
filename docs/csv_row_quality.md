@@ -108,3 +108,29 @@ composite-key uniqueness, numeric bounds, and cross-column comparisons.
 Matching is exact and case-sensitive; whitespace is not stripped. Use
 `missing_values=()` when empty strings should be treated as ordinary values.
 The option must be a tuple of distinct strings.
+
+
+
+## Machine-readable validation reports
+
+`RowQualityReport.to_dict()` returns a JSON-compatible mapping with
+schema version `1.0`. Its `summary` records pass status, rows checked,
+total findings, stored findings, and truncated findings. Each finding includes
+its code, message, logical record number, and column; unavailable row/column
+values are represented as JSON `null`.
+
+Use `to_json()` to serialize the same structure without writing source
+rows or retaining additional report state:
+
+~~~python
+report = validate_csv_rows("customers.csv", rules, max_findings=100)
+with open("quality-report.json", "w", encoding="utf-8") as output:
+    output.write(report.to_json())
+~~~
+
+Serialization is deterministic (sorted object keys), preserves Unicode, and
+rejects non-finite numbers to keep output valid JSON. The optional `indent`
+argument accepts `None`, a non-negative integer, or an indentation string.
+The report schema is versioned so downstream consumers can detect future
+format changes. `truncated_findings` makes clear when the stored diagnostic
+list is only a bounded sample of all findings.
