@@ -285,3 +285,11 @@ jobs:
 
       - name: Run configurable missing-value example
         run: python examples/csv_missing_values.py examples/missing_values.csv
+      - name: Run JSON row-quality report example
+        run: |
+          set +e
+          python examples/csv_row_quality_json.py examples/row_quality_json.csv --output /tmp/row-quality-report.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          python -c "import json; from pathlib import Path; report=json.loads(Path('/tmp/row-quality-report.json').read_text()); assert report['schema_version'] == '1.0'; assert report['summary']['total_findings'] == 1; assert report['findings'][0]['code'] == 'value_not_allowed'"
