@@ -315,23 +315,23 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_report_json_is_versioned_and_round_trips(self):
         report = self.validate(
-            "status\\nok\\nbad\\n",
+            "status\\nbad\\nworse\\n",
             RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
             max_findings=1,
         )
         payload = report.to_dict()
         self.assertEqual(payload["schema_version"], "1.0")
         self.assertEqual(payload["summary"], {
-            "passed": False, "rows_checked": 2, "total_findings": 1,
-            "stored_findings": 1, "truncated_findings": 0,
+            "passed": False, "rows_checked": 2, "total_findings": 2,
+            "stored_findings": 1, "truncated_findings": 1,
         })
         self.assertEqual(json.loads(report.to_json()), payload)
         self.assertEqual(json.loads(report.to_json(indent=None)), payload)
 
     def test_report_json_preserves_truncation_and_null_fields(self):
         report = self.validate(
-            "id,name\\n1,Ada\\n2,Bob\\n3,Cy\\n",
-            RowQualityRules((RowRule("id", unique=True),)),
+            "status\\nok\\nbad\\nworse\\n",
+            RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
             max_findings=1,
         )
         payload = json.loads(report.to_json())
