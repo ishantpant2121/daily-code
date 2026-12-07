@@ -315,7 +315,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_report_json_is_versioned_and_round_trips(self):
         report = self.validate(
-            "status\\nbad\\nworse\\n",
+            "status\nbad\nworse\n",
             RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
             max_findings=1,
         )
@@ -330,7 +330,7 @@ class StreamingRowQualityTests(unittest.TestCase):
 
     def test_report_json_preserves_truncation_and_null_fields(self):
         report = self.validate(
-            "status\\nok\\nbad\\nworse\\n",
+            "status\nok\nbad\nworse\n",
             RowQualityRules((RowRule("status", allowed_values=("ok",)),)),
             max_findings=1,
         )
@@ -339,7 +339,7 @@ class StreamingRowQualityTests(unittest.TestCase):
         self.assertIsNone(payload["findings"][0]["column"])
 
     def test_report_json_rejects_invalid_indent(self):
-        report = self.validate("id\\n1\\n", RowQualityRules((RowRule("id"),)))
+        report = self.validate("id\n1\n", RowQualityRules((RowRule("id"),)))
         for indent in (-1, True, 1.5, object()):
             with self.subTest(indent=indent):
                 with self.assertRaises(ValueError):
