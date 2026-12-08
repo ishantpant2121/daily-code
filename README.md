@@ -97,6 +97,22 @@ account number. Incomplete composite keys are skipped by the composite check and
 remain subject to each column's nullability rule. See the row-quality guide for
 validation and memory details.
 
+## Multi-file row-level validation
+
+Apply one row-quality contract to multiple CSV files while keeping each file isolated:
+
+~~~python
+from csv_inspector import RowQualityRules, RowRule, validate_csv_files
+
+rules = RowQualityRules((RowRule("customer_id", nullable=False, unique=True),))
+batch = validate_csv_files(["north.csv", "south.csv"], rules, max_findings=50)
+print(batch.passed, batch.files_checked, batch.files_failed, batch.rows_checked)
+with open("batch-report.json", "w", encoding="utf-8") as output:
+    output.write(batch.to_json())
+~~~
+
+Files are processed in input order. A file that cannot be read or contains malformed CSV is recorded as a per-file error and does not stop later files. Each file keeps its own bounded findings; aggregate counts do not discard per-file detail. See [batch row validation](docs/csv_batch_validation.md).
+
 ## DSA examples
 
 - **day1.py**: hash map, two pointers, and sliding window.

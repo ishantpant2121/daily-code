@@ -26,6 +26,12 @@ jobs:
         run: csv-inspector examples/sales.csv --strict
       - name: Run cross-column CSV validation example
         run: python examples/csv_cross_column_validation.py examples/csv_ranges.csv
+      - name: Run multi-file CSV validation example
+        run: |
+          status=0
+          python examples/csv_batch_validation.py examples/batch_north.csv examples/batch_south.csv --output /tmp/batch-quality.json || status=$?
+          test "$status" -eq 1
+          python -c "import json; report=json.load(open('/tmp/batch-quality.json', encoding='utf-8')); assert report['summary']['files_checked'] == 2; assert report['summary']['files_failed'] == 1; assert report['summary']['rows_checked'] == 4"
       - name: Smoke-test installed learning modules outside the checkout
         run: |
           cd /tmp
