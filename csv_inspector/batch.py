@@ -88,10 +88,9 @@ def validate_csv_files(paths: Iterable[str | Path], rules: RowQualityRules, *,
                        delimiter=",", encoding="utf-8-sig", max_findings=100) -> BatchRowQualityReport:
     """Validate paths independently, preserving order and collecting file errors.
 
-    Configuration errors are rejected by the underlying validator and are not
-    converted into file failures. Filesystem, decoding, and malformed-input
-    errors are recorded per file so one bad file does not prevent later files
-    from being checked.
+    Filesystem, decoding, malformed-input, and rule-validation errors are
+    recorded per file so one bad input does not prevent later files from being
+    checked. Type errors in the API arguments are not swallowed.
     """
     if isinstance(paths, (str, bytes, Path)):
         raise TypeError("paths must be an iterable of file paths, not one path")
