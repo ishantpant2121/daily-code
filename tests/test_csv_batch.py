@@ -79,7 +79,7 @@ class BatchRowQualityTests(unittest.TestCase):
             validate_csv_files("one.csv", rules)
 
     def test_invalid_rules_are_reported_for_each_input(self):
-        path = self.write("valid.csv", "id\\n1\\n")
+        path = self.write("valid.csv", "id")
         report = validate_csv_files([path], RowQualityRules((), missing_values=["NA"]))
         self.assertEqual(report.files_failed, 1)
         self.assertIn("missing_values", report.files[0].error)
