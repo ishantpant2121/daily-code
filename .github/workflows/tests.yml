@@ -26,6 +26,8 @@ jobs:
         run: csv-inspector examples/sales.csv --strict
       - name: Run cross-column CSV validation example
         run: python examples/csv_cross_column_validation.py examples/csv_ranges.csv
+      - name: Run multi-file CSV validation example
+        run: python examples/csv_batch_validation.py examples/batch_north.csv examples/batch_south.csv --output /tmp/batch-quality.json
       - name: Smoke-test installed learning modules outside the checkout
         run: |
           cd /tmp
