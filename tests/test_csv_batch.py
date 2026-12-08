@@ -84,5 +84,5 @@ class BatchRowQualityTests(unittest.TestCase):
             validate_csv_files([path], RowQualityRules((), missing_values=["NA"]))
 
 
-if __ (name__) == "__main__":
+if __name__ == "__main__":
     unittest.main()
