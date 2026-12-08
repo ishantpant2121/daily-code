@@ -78,10 +78,11 @@ class BatchRowQualityTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             validate_csv_files("one.csv", rules)
 
-    def test_invalid_rules_are_not_hidden_as_file_errors(self):
-        path = self.write("valid.csv", "id\n1\n")
-        with self.assertRaises(ValueError):
-            validate_csv_files([path], RowQualityRules((), missing_values=["NA"]))
+    def test_invalid_rules_are_reported_for_each_input(self):
+        path = self.write("valid.csv", "id\\n1\\n")
+        report = validate_csv_files([path], RowQualityRules((), missing_values=["NA"]))
+        self.assertEqual(report.files_failed, 1)
+        self.assertIn("missing_values", report.files[0].error)
 
 
 if __name__ == "__main__":
