@@ -58,7 +58,7 @@ def dfs(graph, start):
             continue
         seen.add(node)
         output.append(node)
-        stack.extend(reversed(graph.get(node, [])))
+        stack.extend(reversed(tuple(graph.get(node, ()))))
     return output
 
 
@@ -94,8 +94,9 @@ def topological_sort(graph):
     Raises:
         ValueError: If the directed graph contains a cycle.
 
-    Time: O(V + E) | Auxiliary space: O(V).
+    Time: O(V + E) | Auxiliary space: O(V + E).
     """
+    graph = {node: tuple(neighbors) for node, neighbors in graph.items()}
     indegree = {}
     for node, neighbors in graph.items():
         indegree.setdefault(node, 0)
@@ -125,6 +126,7 @@ def connected_components(graph):
 
     Vertices that occur only in neighbor lists are included as well.
     """
+    graph = {node: tuple(neighbors) for node, neighbors in graph.items()}
     nodes = list(graph)
     known = set(nodes)
     for neighbors in graph.values():
@@ -341,6 +343,7 @@ def floyd_warshall(graph):
     ValueError. Node order follows first appearance in the input mapping and
     its neighbor lists. Time: O(V^3); space: O(V^2).
     """
+    graph = {node: tuple(neighbors) for node, neighbors in graph.items()}
     nodes = list(graph)
     known = set(nodes)
     for neighbors in graph.values():
@@ -388,6 +391,7 @@ def strongly_connected_components(graph):
     vertex order follow the input's insertion order where possible.
     Time: O(V + E); auxiliary space: O(V + E).
     """
+    graph = {node: tuple(neighbors) for node, neighbors in graph.items()}
     nodes = list(graph)
     known = set(nodes)
     for neighbors in graph.values():
