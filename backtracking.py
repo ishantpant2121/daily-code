@@ -67,17 +67,20 @@ def combination_sum(candidates, target):
     combinations = []
     path = []
 
-    def search(start, remaining):
+    # Each frame holds the next candidate index and remaining sum.
+    stack = [(0, target)]
+    while stack:
+        index, remaining = stack[-1]
         if remaining == 0:
             combinations.append(path.copy())
-            return
-        for index in range(start, len(values)):
-            value = values[index]
-            if value > remaining:
-                break
-            path.append(value)
-            search(index, remaining - value)
-            path.pop()
+        if remaining == 0 or index == len(values) or values[index] > remaining:
+            stack.pop()
+            if path:
+                path.pop()
+            continue
+        value = values[index]
+        stack[-1] = (index + 1, remaining)
+        path.append(value)
+        stack.append((index, remaining - value))
 
-    search(0, target)
     return combinations
