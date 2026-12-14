@@ -8,6 +8,7 @@ from statistics_utils import (
     median,
     pearson_correlation,
     standard_deviation,
+    spearman_correlation,
     variance,
 )
 
@@ -17,6 +18,14 @@ class DescriptiveStatisticsTests(unittest.TestCase):
         self.assertEqual(mean([1, 2, 3, 4]), 2.5)
         self.assertEqual(median([4, 1, 3, 2]), 2.5)
         self.assertEqual(median([5, 1, 3]), 3.0)
+
+    def test_median_preserves_subnormal_and_large_values(self):
+        tiny = float.fromhex("0x0.0000000000001p-1022")
+        self.assertEqual(median([tiny, tiny]), tiny)
+        self.assertEqual(median([-tiny, -tiny]), -tiny)
+        self.assertEqual(median([tiny, 2 * tiny]), 2 * tiny)
+        self.assertEqual(median([1e308, 1e308]), 1e308)
+        self.assertEqual(median([-1e308, 1e308]), 0.0)
 
     def test_sample_and_population_variance(self):
         self.assertAlmostEqual(variance([1, 2, 3]), 1.0)
@@ -52,6 +61,14 @@ class DescriptiveStatisticsTests(unittest.TestCase):
             pearson_correlation([1e308, -1e308], [-1e308, 1e308]),
             -1.0,
         )
+
+    def test_spearman_with_ties_and_generators(self):
+        self.assertAlmostEqual(spearman_correlation([1, 2, 2, 4], [1, 3, 2, 4]), 3 / (4.5 ** 0.5 * 5 ** 0.5) + 1.5 / (4.5 ** 0.5 * 5 ** 0.5))
+        self.assertAlmostEqual(spearman_correlation(iter([1, 2, 3]), [9, 4, 1]), -1)
+        with self.assertRaises(ValueError):
+            spearman_correlation([1, 1], [2, 3])
+        with self.assertRaises(ValueError):
+            spearman_correlation([1], [2, 3])
 
     def test_accepts_generators(self):
         self.assertEqual(mean(value for value in [2, 4, 6]), 4.0)
