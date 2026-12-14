@@ -18,6 +18,14 @@ class DescriptiveStatisticsTests(unittest.TestCase):
         self.assertEqual(median([4, 1, 3, 2]), 2.5)
         self.assertEqual(median([5, 1, 3]), 3.0)
 
+    def test_median_preserves_subnormal_and_large_values(self):
+        tiny = float.fromhex("0x0.0000000000001p-1022")
+        self.assertEqual(median([tiny, tiny]), tiny)
+        self.assertEqual(median([-tiny, -tiny]), -tiny)
+        self.assertEqual(median([tiny, 2 * tiny]), 2 * tiny)
+        self.assertEqual(median([1e308, 1e308]), 1e308)
+        self.assertEqual(median([-1e308, 1e308]), 0.0)
+
     def test_sample_and_population_variance(self):
         self.assertAlmostEqual(variance([1, 2, 3]), 1.0)
         self.assertAlmostEqual(variance([1, 2, 3], sample=False), 2 / 3)

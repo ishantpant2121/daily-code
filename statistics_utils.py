@@ -91,7 +91,11 @@ def median(values: Iterable[Real]) -> float:
     middle = len(numbers) // 2
     if len(numbers) % 2:
         return numbers[middle]
-    return numbers[middle - 1] / 2.0 + numbers[middle] / 2.0
+    left, right = numbers[middle - 1], numbers[middle]
+    total = left + right
+    if math.isfinite(total):
+        return total / 2.0
+    return left / 2.0 + right / 2.0
 
 
 def variance(values: Iterable[Real], *, sample: bool = True) -> float:
