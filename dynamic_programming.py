@@ -25,8 +25,9 @@ def coin_change(coins, amount):
     dp = [0] + [amount + 1] * amount
     for total in range(1, amount + 1):
         for coin in coins:
-            if coin <= total:
-                dp[total] = min(dp[total], dp[total - coin] + 1)
+            if coin > total:
+                break
+            dp[total] = min(dp[total], dp[total - coin] + 1)
     return dp[amount] if dp[amount] <= amount else -1
 
 
