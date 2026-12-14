@@ -8,6 +8,7 @@ from statistics_utils import (
     median,
     pearson_correlation,
     standard_deviation,
+    spearman_correlation,
     variance,
 )
 
@@ -60,6 +61,14 @@ class DescriptiveStatisticsTests(unittest.TestCase):
             pearson_correlation([1e308, -1e308], [-1e308, 1e308]),
             -1.0,
         )
+
+    def test_spearman_with_ties_and_generators(self):
+        self.assertAlmostEqual(spearman_correlation([1, 2, 2, 4], [1, 3, 2, 4]), 3 / (4.5 ** 0.5 * 5 ** 0.5) + 1.5 / (4.5 ** 0.5 * 5 ** 0.5))
+        self.assertAlmostEqual(spearman_correlation(iter([1, 2, 3]), [9, 4, 1]), -1)
+        with self.assertRaises(ValueError):
+            spearman_correlation([1, 1], [2, 3])
+        with self.assertRaises(ValueError):
+            spearman_correlation([1], [2, 3])
 
     def test_accepts_generators(self):
         self.assertEqual(mean(value for value in [2, 4, 6]), 4.0)

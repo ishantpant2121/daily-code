@@ -192,3 +192,26 @@ def quantile(values: Iterable[Real], q: Real) -> float:
     upper = min(lower + 1, len(numbers) - 1)
     weight = position - lower
     return math.fsum((numbers[lower] * (1.0 - weight), numbers[upper] * weight))
+
+
+def spearman_correlation(first: Iterable[Real], second: Iterable[Real]) -> float:
+    """Return Pearson correlation of average ranks, including tied observations."""
+    def ranks(values: list[float]) -> list[float]:
+        order = sorted(range(len(values)), key=values.__getitem__)
+        result = [0.0] * len(values)
+        start = 0
+        while start < len(order):
+            end = start + 1
+            while end < len(order) and values[order[end]] == values[order[start]]:
+                end += 1
+            rank = (start + 1 + end) / 2
+            for index in order[start:end]:
+                result[index] = rank
+            start = end
+        return result
+
+    left = _values(first, "first")
+    right = _values(second, "second")
+    if len(left) != len(right):
+        raise ValueError("inputs must have equal lengths")
+    return pearson_correlation(ranks(left), ranks(right))
