@@ -1,5 +1,7 @@
 """Greedy scheduling and fractional knapsack."""
 
+from fractions import Fraction
+
 
 def activity_selection(activities):
     """Select the maximum number of non-overlapping intervals.
@@ -28,16 +30,22 @@ def fractional_knapsack(items, capacity):
     if capacity < 0 or any(value < 0 or weight <= 0 for value, weight in items):
         raise ValueError("invalid item or capacity")
 
-    total = 0.0
+    # Exact ratios avoid overflow, underflow and misordered densities.
+    remaining = Fraction(capacity)
+    total = Fraction(0)
+    exact_items = [(Fraction(value), Fraction(weight)) for value, weight in items]
     for value, weight in sorted(
-        items, key=lambda item: item[0] / item[1], reverse=True
+        exact_items, key=lambda item: item[0] / item[1], reverse=True
     ):
-        taken = min(weight, capacity)
+        taken = min(weight, remaining)
         total += value * taken / weight
-        capacity -= taken
-        if capacity <= 0:
+        remaining -= taken
+        if remaining <= 0:
             break
-    return total
+    try:
+        return float(total)
+    except OverflowError:
+        return float("inf")
 
 
 
