@@ -1,0 +1,56 @@
+"""Small durable at-least-once job queue; handlers must be idempotent."""
+import math
+import sqlite3
+import time
+import uuid
+from dataclasses import dataclass
+from .transaction import transaction
+
+@dataclass(frozen=True)
+class Job:
+    id: int
+    payload: str
+    lease: str
+    attempts: int
+
+class JobQueue:
+    def __init__(self, connection: sqlite3.Connection, *, clock=time.time):
+        self.db,self.clock=connection,clock
+        with transaction(connection,immediate=True):
+            connection.execute("""CREATE TABLE IF NOT EXISTS backend_jobs (
+                id INTEGER PRIMARY KEY, payload TEXT NOT NULL, available REAL NOT NULL,
+                lease TEXT, lease_until REAL, attempts INTEGER NOT NULL DEFAULT 0)""")
+
+    def _now(self):
+        now=self.clock()
+        if not math.isfinite(now): raise ValueError("invalid current time")
+        return now
+
+    def enqueue(self, payload: str, *, delay: float = 0) -> int:
+        now=self._now()
+        if not math.isfinite(delay) or delay<0 or not math.isfinite(now+delay):
+            raise ValueError("invalid delay")
+        with transaction(self.db,immediate=True):
+            cursor=self.db.execute("INSERT INTO backend_jobs(payload,available) VALUES (?,?)",(payload,now+delay))
+            return cursor.lastrowid
+
+    def claim(self, *, lease_seconds: float = 60) -> Job | None:
+        now=self._now()
+        if not math.isfinite(lease_seconds) or lease_seconds<=0 or not math.isfinite(now+lease_seconds):
+            raise ValueError("invalid lease")
+        with transaction(self.db,immediate=True):
+            row=self.db.execute("""SELECT id,payload,attempts FROM backend_jobs
+                WHERE available<=? AND (lease IS NULL OR lease_until<=?)
+                ORDER BY available,id LIMIT 1""",(now,now)).fetchone()
+            if row is None: return None
+            job_id,payload,attempts=row
+            token=uuid.uuid4().hex
+            self.db.execute("UPDATE backend_jobs SET lease=?,lease_until=?,attempts=attempts+1 WHERE id=?",
+                            (token,now+lease_seconds,job_id))
+            return Job(job_id,payload,token,attempts+1)
+
+    def complete(self, job: Job) -> bool:
+        with transaction(self.db,immediate=True):
+            result=self.db.execute("DELETE FROM backend_jobs WHERE id=? AND lease=? AND lease_until>?",
+                                   (job.id,job.lease,self._now()))
+            return result.rowcount==1
