@@ -65,7 +65,7 @@ py-modules = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["csv_inspector*", "text_vectorization*"]
+include = ["csv_inspector*", "text_vectorization*", "backend_utils*", "range_queries*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "csv_inspector.__version__"}
