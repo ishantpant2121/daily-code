@@ -6,7 +6,7 @@ def subsets(values):
         visit(i+1); path.append(values[i]); visit(i+1); path.pop()
     visit(0); return out
 def permutations(values):
-    out=[]; a=values.copy()
+    out=[]; a=list(values)
     def visit(i):
         if i==len(a):out.append(a.copy()); return
         for j in range(i,len(a)):
