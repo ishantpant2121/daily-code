@@ -21,7 +21,17 @@ def coin_change(coins, amount):
     coins = list(coins)
     if any(type(coin) is not int or coin <= 0 for coin in coins):
         raise ValueError("coins must be positive integers")
-    coins = sorted(set(coins))
+    coins = sorted({coin for coin in coins if coin <= amount})
+    if amount == 0:
+        return 0
+    if not coins:
+        return -1
+    from math import gcd
+    divisor = gcd(*coins)
+    if amount % divisor:
+        return -1
+    amount //= divisor
+    coins = [coin // divisor for coin in coins]
     dp = [0] + [amount + 1] * amount
     for total in range(1, amount + 1):
         for coin in coins:
