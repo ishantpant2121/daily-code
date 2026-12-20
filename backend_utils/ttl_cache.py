@@ -12,6 +12,12 @@ class TTLCache:
         self._entries = OrderedDict()
         self._lock = Lock()
 
+    def _now(self):
+        now = self._clock()
+        if not math.isfinite(now):
+            raise ValueError("cache clock must be finite")
+        return now
+
     def _purge(self, now):
         for key in list(self._entries):
             if self._entries[key][0] <= now:
@@ -19,21 +25,24 @@ class TTLCache:
 
     def put(self, key, value):
         with self._lock:
-            now = self._clock()
+            now = self._now()
+            expires = now + self._ttl
+            if not math.isfinite(expires) or expires <= now:
+                raise ValueError("cache expiration must be finite and later than now")
             self._purge(now)
-            self._entries[key] = (now + self._ttl, value)
+            self._entries[key] = (expires, value)
             self._entries.move_to_end(key)
             if len(self._entries) > self._capacity:
                 self._entries.popitem(last=False)
 
     def get(self, key, default=None):
         with self._lock:
-            self._purge(self._clock())
+            self._purge(self._now())
             if key not in self._entries: return default
             self._entries.move_to_end(key)
             return self._entries[key][1]
 
     def __len__(self):
         with self._lock:
-            self._purge(self._clock())
+            self._purge(self._now())
             return len(self._entries)
