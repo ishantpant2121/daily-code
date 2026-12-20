@@ -23,10 +23,14 @@ class TTLCache:
             if self._entries[key][0] <= now:
                 del self._entries[key]
 
-    def put(self, key, value):
+    def put(self, key, value, *, ttl: float | None = None):
+        """Store a value, optionally overriding the default lifetime."""
+        duration = self._ttl if ttl is None else ttl
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError("TTL must be finite and positive")
         with self._lock:
             now = self._now()
-            expires = now + self._ttl
+            expires = now + duration
             if not math.isfinite(expires) or expires <= now:
                 raise ValueError("cache expiration must be finite and later than now")
             self._purge(now)
