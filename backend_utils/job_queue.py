@@ -117,3 +117,16 @@ class JobQueue:
                 (job_id, self._now()),
             )
             return result.rowcount == 1
+
+    def next_ready_at(self) -> float | None:
+        """Return the earliest claimable time, or None for an empty queue.
+
+        A live lease can become claimable after its deadline; this is a hint,
+        not a reservation, since other workers may modify the queue.
+        """
+        now = self._now()
+        value = self.db.execute(
+            """SELECT MIN(CASE WHEN lease IS NULL THEN available
+                         ELSE MAX(available, lease_until) END) FROM backend_jobs"""
+        ).fetchone()[0]
+        return None if value is None else max(now, value)
