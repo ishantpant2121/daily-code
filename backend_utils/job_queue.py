@@ -31,6 +31,7 @@ class JobQueue:
             connection.execute("""CREATE TABLE IF NOT EXISTS backend_jobs (
                 id INTEGER PRIMARY KEY, payload TEXT NOT NULL, available REAL NOT NULL,
                 lease TEXT, lease_until REAL, attempts INTEGER NOT NULL DEFAULT 0)""")
+            connection.execute("CREATE INDEX IF NOT EXISTS backend_jobs_available_id ON backend_jobs(available,id)")
             connection.execute("""CREATE TABLE IF NOT EXISTS backend_job_sequence (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_id INTEGER NOT NULL)""")
             connection.execute("""INSERT OR IGNORE INTO backend_job_sequence(singleton,last_id)
