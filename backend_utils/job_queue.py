@@ -54,3 +54,19 @@ class JobQueue:
             result=self.db.execute("DELETE FROM backend_jobs WHERE id=? AND lease=? AND lease_until>?",
                                    (job.id,job.lease,self._now()))
             return result.rowcount==1
+
+    def renew(self, job: Job, *, lease_seconds: float = 60) -> bool:
+        """Extend a live lease to at least now + lease_seconds.
+
+        An expired or replaced token cannot be renewed.
+        """
+        with transaction(self.db, immediate=True):
+            now = self._now()
+            if not math.isfinite(lease_seconds) or lease_seconds <= 0 or not math.isfinite(now + lease_seconds):
+                raise ValueError("invalid lease")
+            result = self.db.execute(
+                """UPDATE backend_jobs SET lease_until=MAX(lease_until, ?)
+                   WHERE id=? AND lease=? AND lease_until>?""",
+                (now + lease_seconds, job.id, job.lease, now),
+            )
+            return result.rowcount == 1
