@@ -107,3 +107,13 @@ class JobQueue:
             (now, now, now, now, now),
         ).fetchone()
         return QueueCounts(ready, delayed, leased)
+
+    def cancel(self, job_id: int) -> bool:
+        """Remove a job only when no live worker owns its lease."""
+        with transaction(self.db, immediate=True):
+            result = self.db.execute(
+                """DELETE FROM backend_jobs WHERE id=?
+                   AND (lease IS NULL OR lease_until<=?)""",
+                (job_id, self._now()),
+            )
+            return result.rowcount == 1
