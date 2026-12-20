@@ -1,5 +1,7 @@
 """Subsets and permutations using backtracking."""
 def subsets(values):
+    """Return positional subsets of any finite iterable in exclusion-first order."""
+    values = list(values)
     out=[]; path=[]
     def visit(i):
         if i==len(values):out.append(path.copy()); return
