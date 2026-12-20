@@ -31,6 +31,10 @@ class JobQueue:
             connection.execute("""CREATE TABLE IF NOT EXISTS backend_jobs (
                 id INTEGER PRIMARY KEY, payload TEXT NOT NULL, available REAL NOT NULL,
                 lease TEXT, lease_until REAL, attempts INTEGER NOT NULL DEFAULT 0)""")
+            connection.execute("""CREATE TABLE IF NOT EXISTS backend_job_sequence (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_id INTEGER NOT NULL)""")
+            connection.execute("""INSERT OR IGNORE INTO backend_job_sequence(singleton,last_id)
+                SELECT 1, COALESCE(MAX(id),0) FROM backend_jobs""")
 
     def _now(self):
         now=self.clock()
@@ -42,8 +46,14 @@ class JobQueue:
             now=self._now()
             if not math.isfinite(delay) or delay<0 or not math.isfinite(now+delay):
                 raise ValueError("invalid delay")
-            cursor=self.db.execute("INSERT INTO backend_jobs(payload,available) VALUES (?,?)",(payload,now+delay))
-            return cursor.lastrowid
+            last_id = self.db.execute("SELECT last_id FROM backend_job_sequence WHERE singleton=1").fetchone()[0]
+            existing = self.db.execute("SELECT COALESCE(MAX(id),0) FROM backend_jobs").fetchone()[0]
+            job_id = max(last_id, existing) + 1
+            if job_id > 2**63 - 1:
+                raise OverflowError("job identifier space exhausted")
+            self.db.execute("INSERT INTO backend_jobs(id,payload,available) VALUES (?,?,?)", (job_id,payload,now+delay))
+            self.db.execute("UPDATE backend_job_sequence SET last_id=? WHERE singleton=1", (job_id,))
+            return job_id
 
     def claim(self, *, lease_seconds: float = 60) -> Job | None:
         with transaction(self.db,immediate=True):
