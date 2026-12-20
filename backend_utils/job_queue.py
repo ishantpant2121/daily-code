@@ -13,6 +13,17 @@ class Job:
     lease: str
     attempts: int
 
+@dataclass(frozen=True)
+class QueueCounts:
+    ready: int
+    delayed: int
+    leased: int
+
+    @property
+    def total(self) -> int:
+        return self.ready + self.delayed + self.leased
+
+
 class JobQueue:
     def __init__(self, connection: sqlite3.Connection, *, clock=time.time):
         self.db,self.clock=connection,clock
@@ -83,3 +94,16 @@ class JobQueue:
                 (now + delay, job.id, job.lease, now),
             )
             return result.rowcount == 1
+
+    def counts(self) -> QueueCounts:
+        """Return a point-in-time breakdown; expired leases count as ready."""
+        now = self._now()
+        ready, delayed, leased = self.db.execute(
+            """SELECT
+                COUNT(CASE WHEN available<=? AND (lease IS NULL OR lease_until<=?) THEN 1 END),
+                COUNT(CASE WHEN available>? AND (lease IS NULL OR lease_until<=?) THEN 1 END),
+                COUNT(CASE WHEN lease IS NOT NULL AND lease_until>? THEN 1 END)
+               FROM backend_jobs""",
+            (now, now, now, now, now),
+        ).fetchone()
+        return QueueCounts(ready, delayed, leased)
