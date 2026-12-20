@@ -32,6 +32,18 @@ def lower_bound(values: Sequence[int], target: int) -> int:
     return low
 
 
+def upper_bound(values: Sequence[int], target: int) -> int:
+    """Return the first index with value greater than target in sorted input."""
+    low, high = 0, len(values)
+    while low < high:
+        middle = (low + high) // 2
+        if values[middle] <= target:
+            low = middle + 1
+        else:
+            high = middle
+    return low
+
+
 def rotated_search(values: Sequence[int], target: int) -> int:
     """Search an ascending array rotated at an unknown pivot.
 

@@ -61,6 +61,8 @@ def knapsack_01(values, weights, capacity):
         raise ValueError("capacity must be a non-negative integer")
     if any(type(weight) is not int or weight < 0 for weight in weights):
         raise ValueError("weights must be non-negative integers")
+    # No feasible selection can use more than the sum of eligible weights.
+    capacity = min(capacity, sum(weight for weight in weights if weight <= capacity))
     best = [0] * (capacity + 1)
     for value, weight in zip(values, weights):
         for remaining in range(capacity, weight - 1, -1):
