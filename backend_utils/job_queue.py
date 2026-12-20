@@ -27,18 +27,18 @@ class JobQueue:
         return now
 
     def enqueue(self, payload: str, *, delay: float = 0) -> int:
-        now=self._now()
-        if not math.isfinite(delay) or delay<0 or not math.isfinite(now+delay):
-            raise ValueError("invalid delay")
         with transaction(self.db,immediate=True):
+            now=self._now()
+            if not math.isfinite(delay) or delay<0 or not math.isfinite(now+delay):
+                raise ValueError("invalid delay")
             cursor=self.db.execute("INSERT INTO backend_jobs(payload,available) VALUES (?,?)",(payload,now+delay))
             return cursor.lastrowid
 
     def claim(self, *, lease_seconds: float = 60) -> Job | None:
-        now=self._now()
-        if not math.isfinite(lease_seconds) or lease_seconds<=0 or not math.isfinite(now+lease_seconds):
-            raise ValueError("invalid lease")
         with transaction(self.db,immediate=True):
+            now=self._now()
+            if not math.isfinite(lease_seconds) or lease_seconds<=0 or not math.isfinite(now+lease_seconds):
+                raise ValueError("invalid lease")
             row=self.db.execute("""SELECT id,payload,attempts FROM backend_jobs
                 WHERE available<=? AND (lease IS NULL OR lease_until<=?)
                 ORDER BY available,id LIMIT 1""",(now,now)).fetchone()
