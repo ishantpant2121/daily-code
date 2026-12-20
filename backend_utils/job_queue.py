@@ -70,3 +70,16 @@ class JobQueue:
                 (now + lease_seconds, job.id, job.lease, now),
             )
             return result.rowcount == 1
+
+    def retry(self, job: Job, *, delay: float = 0) -> bool:
+        """Release a live lease and reschedule its job without resetting attempts."""
+        with transaction(self.db, immediate=True):
+            now = self._now()
+            if not math.isfinite(delay) or delay < 0 or not math.isfinite(now + delay):
+                raise ValueError("invalid delay")
+            result = self.db.execute(
+                """UPDATE backend_jobs SET available=?, lease=NULL, lease_until=NULL
+                   WHERE id=? AND lease=? AND lease_until>?""",
+                (now + delay, job.id, job.lease, now),
+            )
+            return result.rowcount == 1
