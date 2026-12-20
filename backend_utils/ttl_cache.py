@@ -46,3 +46,17 @@ class TTLCache:
         with self._lock:
             self._purge(self._now())
             return len(self._entries)
+
+    def invalidate(self, key) -> bool:
+        """Remove a live entry; expired or missing entries return False."""
+        with self._lock:
+            self._purge(self._now())
+            if key not in self._entries:
+                return False
+            del self._entries[key]
+            return True
+
+    def clear(self) -> None:
+        """Discard all entries, including those not yet lazily expired."""
+        with self._lock:
+            self._entries.clear()
