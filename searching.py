@@ -98,3 +98,25 @@ def search_range(values: Sequence[int], target: int) -> tuple[int, int]:
         else:
             high = middle
     return first, low - 1
+
+
+def exponential_search(values: Sequence[int], target: int) -> int:
+    """Return the first matching index in sorted input, or -1.
+
+    Uses O(log(i + 1)) comparisons for a match at index i, O(log n)
+    worst-case comparisons, and constant auxiliary space.
+    """
+    n = len(values)
+    if not n:
+        return -1
+    bound = 1
+    while bound < n and values[bound] < target:
+        bound *= 2
+    low, high = bound // 2, min(bound + 1, n)
+    while low < high:
+        mid = (low + high) // 2
+        if values[mid] < target:
+            low = mid + 1
+        else:
+            high = mid
+    return low if low < n and values[low] == target else -1
