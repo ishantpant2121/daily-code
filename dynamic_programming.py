@@ -4,10 +4,13 @@
 def climbing_stairs(n):
     if type(n) is not int or n < 0:
         raise ValueError("n must be a non-negative integer")
-    previous, current = 1, 0
-    for _ in range(n):
-        previous, current = previous + current, previous
-    return previous
+    # Fast doubling computes F(n + 1) in logarithmically many steps.
+    a, b = 0, 1
+    for bit in bin(n + 1)[2:]:
+        c = a * (2 * b - a)
+        d = a * a + b * b
+        a, b = (c, d) if bit == "0" else (d, c + d)
+    return a
 
 
 def coin_change(coins, amount):
