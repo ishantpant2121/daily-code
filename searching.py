@@ -120,3 +120,8 @@ def exponential_search(values: Sequence[int], target: int) -> int:
         else:
             high = mid
     return low if low < n and values[low] == target else -1
+
+
+def count_occurrences(values: Sequence[int], target: int) -> int:
+    """Count matching elements in sorted input in O(log n) time."""
+    return upper_bound(values, target) - lower_bound(values, target)
