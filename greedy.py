@@ -73,3 +73,9 @@ def merge_intervals(intervals):
             previous_start, previous_end = merged[-1]
             merged[-1] = (previous_start, max(previous_end, end))
     return merged
+
+
+def minimum_interval_removals(intervals):
+    """Return the fewest removals needed for non-overlapping intervals."""
+    intervals = list(intervals)
+    return len(intervals) - len(activity_selection(intervals))
