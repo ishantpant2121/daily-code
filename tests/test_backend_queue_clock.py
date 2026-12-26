@@ -31,3 +31,18 @@ class QueueTests(unittest.TestCase):
         self.now = 12
         self.assertEqual(self.queue.claim().payload, "later")
 
+
+    def test_sub_precision_delay_and_lease_are_rejected(self):
+        self.now = float(2**53)
+        with self.assertRaises(ValueError):
+            self.queue.enqueue("later", delay=0.5)
+        self.assertEqual(self.queue.counts().total, 0)
+        self.queue.enqueue("work")
+        with self.assertRaises(ValueError):
+            self.queue.claim(lease_seconds=0.5)
+        job = self.queue.claim(lease_seconds=8)
+        with self.assertRaises(ValueError):
+            self.queue.renew(job, lease_seconds=0.5)
+        with self.assertRaises(ValueError):
+            self.queue.retry(job, delay=0.5)
+        self.assertTrue(self.queue.complete(job))

@@ -42,25 +42,32 @@ class JobQueue:
         if not math.isfinite(now): raise ValueError("invalid current time")
         return now
 
+    @staticmethod
+    def _deadline(now, duration, *, allow_zero=False):
+        if not math.isfinite(duration) or duration < 0 or (duration == 0 and not allow_zero):
+            raise ValueError("invalid duration")
+        deadline = now + duration
+        if not math.isfinite(deadline) or (duration > 0 and deadline <= now):
+            raise ValueError("duration cannot be represented by the clock")
+        return deadline
+
     def enqueue(self, payload: str, *, delay: float = 0) -> int:
         with transaction(self.db,immediate=True):
             now=self._now()
-            if not math.isfinite(delay) or delay<0 or not math.isfinite(now+delay):
-                raise ValueError("invalid delay")
+            available = self._deadline(now, delay, allow_zero=True)
             last_id = self.db.execute("SELECT last_id FROM backend_job_sequence WHERE singleton=1").fetchone()[0]
             existing = self.db.execute("SELECT COALESCE(MAX(id),0) FROM backend_jobs").fetchone()[0]
             job_id = max(last_id, existing) + 1
             if job_id > 2**63 - 1:
                 raise OverflowError("job identifier space exhausted")
-            self.db.execute("INSERT INTO backend_jobs(id,payload,available) VALUES (?,?,?)", (job_id,payload,now+delay))
+            self.db.execute("INSERT INTO backend_jobs(id,payload,available) VALUES (?,?,?)", (job_id,payload,available))
             self.db.execute("UPDATE backend_job_sequence SET last_id=? WHERE singleton=1", (job_id,))
             return job_id
 
     def claim(self, *, lease_seconds: float = 60) -> Job | None:
         with transaction(self.db,immediate=True):
             now=self._now()
-            if not math.isfinite(lease_seconds) or lease_seconds<=0 or not math.isfinite(now+lease_seconds):
-                raise ValueError("invalid lease")
+            deadline = self._deadline(now, lease_seconds)
             row=self.db.execute("""SELECT id,payload,attempts FROM backend_jobs
                 WHERE available<=? AND (lease IS NULL OR lease_until<=?)
                 ORDER BY available,id LIMIT 1""",(now,now)).fetchone()
@@ -68,7 +75,7 @@ class JobQueue:
             job_id,payload,attempts=row
             token=uuid.uuid4().hex
             self.db.execute("UPDATE backend_jobs SET lease=?,lease_until=?,attempts=attempts+1 WHERE id=?",
-                            (token,now+lease_seconds,job_id))
+                            (token,deadline,job_id))
             return Job(job_id,payload,token,attempts+1)
 
     def complete(self, job: Job) -> bool:
@@ -84,12 +91,11 @@ class JobQueue:
         """
         with transaction(self.db, immediate=True):
             now = self._now()
-            if not math.isfinite(lease_seconds) or lease_seconds <= 0 or not math.isfinite(now + lease_seconds):
-                raise ValueError("invalid lease")
+            deadline = self._deadline(now, lease_seconds)
             result = self.db.execute(
                 """UPDATE backend_jobs SET lease_until=MAX(lease_until, ?)
                    WHERE id=? AND lease=? AND lease_until>?""",
-                (now + lease_seconds, job.id, job.lease, now),
+                (deadline, job.id, job.lease, now),
             )
             return result.rowcount == 1
 
@@ -97,12 +103,11 @@ class JobQueue:
         """Release a live lease and reschedule its job without resetting attempts."""
         with transaction(self.db, immediate=True):
             now = self._now()
-            if not math.isfinite(delay) or delay < 0 or not math.isfinite(now + delay):
-                raise ValueError("invalid delay")
+            available = self._deadline(now, delay, allow_zero=True)
             result = self.db.execute(
                 """UPDATE backend_jobs SET available=?, lease=NULL, lease_until=NULL
                    WHERE id=? AND lease=? AND lease_until>?""",
-                (now + delay, job.id, job.lease, now),
+                (available, job.id, job.lease, now),
             )
             return result.rowcount == 1
 
