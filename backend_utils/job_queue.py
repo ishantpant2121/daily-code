@@ -64,6 +64,28 @@ class JobQueue:
             self.db.execute("UPDATE backend_job_sequence SET last_id=? WHERE singleton=1", (job_id,))
             return job_id
 
+    def enqueue_many(self, payloads, *, delay: float = 0) -> list[int]:
+        """Insert a finite batch atomically, returning IDs in input order."""
+        records = list(payloads)
+        if not all(isinstance(payload, str) for payload in records):
+            raise ValueError("payloads must be strings")
+        if not records:
+            return []
+        with transaction(self.db, immediate=True):
+            available = self._deadline(self._now(), delay, allow_zero=True)
+            last_id = self.db.execute(
+                "SELECT last_id FROM backend_job_sequence WHERE singleton=1").fetchone()[0]
+            existing = self.db.execute("SELECT COALESCE(MAX(id),0) FROM backend_jobs").fetchone()[0]
+            first = max(last_id, existing) + 1
+            last = first + len(records) - 1
+            if last > 2**63 - 1:
+                raise OverflowError("job identifier space exhausted")
+            ids = list(range(first, last + 1))
+            self.db.executemany("INSERT INTO backend_jobs(id,payload,available) VALUES (?,?,?)",
+                                ((job_id, payload, available) for job_id, payload in zip(ids, records)))
+            self.db.execute("UPDATE backend_job_sequence SET last_id=? WHERE singleton=1", (last,))
+            return ids
+
     def claim(self, *, lease_seconds: float = 60) -> Job | None:
         with transaction(self.db,immediate=True):
             now=self._now()
