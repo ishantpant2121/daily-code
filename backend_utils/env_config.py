@@ -21,3 +21,31 @@ def env_int(values: Mapping[str,str], key: str, *, minimum: int, maximum: int,
     if type(value) is not int or not minimum <= value <= maximum:
         raise ValueError(f"{key} outside allowed range")
     return value
+
+
+def env_float(values: Mapping[str, str], key: str, *, minimum: float, maximum: float,
+              default: float | None = None) -> float:
+    """Read a finite real configuration value within inclusive bounds."""
+    if not all(math.isfinite(x) for x in (minimum, maximum)) or minimum > maximum:
+        raise ValueError("invalid bounds")
+    try:
+        raw = values[key] if key in values else default
+        if raw is None or isinstance(raw, bool):
+            raise ValueError
+        value = float(raw)
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError(f"{key} must be a finite number") from None
+    if not math.isfinite(value) or not minimum <= value <= maximum:
+        raise ValueError(f"{key} outside allowed range")
+    return value
+
+
+def env_choice(values: Mapping[str, str], key: str, *, choices: tuple[str, ...],
+               default: str | None = None) -> str:
+    """Read an exact allowed choice without echoing invalid input."""
+    if not choices or not all(isinstance(choice, str) and choice for choice in choices):
+        raise ValueError("choices must be nonempty strings")
+    value = values.get(key, default)
+    if value not in choices:
+        raise ValueError(f"{key} is not an allowed choice")
+    return value
