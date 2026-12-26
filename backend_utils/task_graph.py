@@ -35,3 +35,20 @@ def task_layers(tasks: Mapping[str, Iterable[str]]) -> list[list[str]]:
             layers.append([])
         layers[depth].append(name)
     return [sorted(layer) for layer in layers]
+
+
+def affected_tasks(tasks: Mapping[str, Iterable[str]], changed: Iterable[str]) -> list[str]:
+    """Return changed tasks and downstream dependents in prerequisite order.
+
+    Dependencies outside the impacted set are assumed to have valid cached outputs.
+    """
+    deps = {name: tuple(required) for name, required in tasks.items()}
+    order = plan_tasks(deps)
+    impacted = set(changed)
+    unknown = impacted - deps.keys()
+    if unknown:
+        raise ValueError(f"unknown changed tasks: {sorted(unknown)}")
+    for name in order:
+        if any(required in impacted for required in deps[name]):
+            impacted.add(name)
+    return [name for name in order if name in impacted]
