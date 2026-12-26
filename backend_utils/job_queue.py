@@ -156,6 +156,18 @@ class JobQueue:
             )
             return result.rowcount == 1
 
+    def reschedule(self, job_id: int, *, delay: float) -> bool:
+        """Change availability only when no live worker owns the job."""
+        with transaction(self.db, immediate=True):
+            now = self._now()
+            available = self._deadline(now, delay, allow_zero=True)
+            result = self.db.execute(
+                """UPDATE backend_jobs SET available=?, lease=NULL, lease_until=NULL
+                   WHERE id=? AND (lease IS NULL OR lease_until<=?)""",
+                (available, job_id, now),
+            )
+            return result.rowcount == 1
+
     def next_ready_at(self) -> float | None:
         """Return the earliest claimable time, or None for an empty queue.
 
