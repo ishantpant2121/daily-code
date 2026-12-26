@@ -20,3 +20,12 @@ def problem(status: int, *, title: str | None = None, detail: str | None = None,
             raise ValueError("extension conflicts with standard field")
         result.update(extensions)
     return result
+
+
+def problem_response(status: int, **fields) -> tuple[int, bytes, dict[str, str]]:
+    """Build status, UTF-8 body and headers for an HTTP Problem Details response."""
+    from .json_response import json_response
+    body, headers = json_response(problem(status, **fields))
+    headers["Content-Type"] = "application/problem+json"
+    headers["Cache-Control"] = "no-store"
+    return status, body, headers
