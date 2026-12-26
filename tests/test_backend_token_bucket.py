@@ -19,3 +19,17 @@ class BucketTests(unittest.TestCase):
     def test_invalid(self):
         with self.assertRaises(ValueError): TokenBucket(0,1)
         with self.assertRaises(ValueError): TokenBucket(1,1).acquire(2)
+
+    def test_invalid_initial_clock(self):
+        for start in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(start=start), self.assertRaises(ValueError):
+                TokenBucket(2, 1, clock=lambda: start)
+
+    def test_invalid_later_clock_does_not_consume_tokens(self):
+        now = [0.0]
+        bucket = TokenBucket(2, 1, clock=lambda: now[0])
+        now[0] = -1
+        with self.assertRaises(ValueError):
+            bucket.acquire()
+        now[0] = 0
+        self.assertEqual(bucket.acquire(2), (True, 0.0))
