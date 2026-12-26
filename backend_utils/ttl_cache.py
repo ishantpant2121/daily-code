@@ -46,6 +46,20 @@ class TTLCache:
             self._entries.move_to_end(key)
             return self._entries[key][1]
 
+    def get_with_ttl(self, key):
+        """Return (value, remaining seconds), or None when absent/expired.
+
+        Like get(), reading a live entry updates its LRU position.
+        """
+        with self._lock:
+            now = self._now()
+            self._purge(now)
+            if key not in self._entries:
+                return None
+            expires, value = self._entries[key]
+            self._entries.move_to_end(key)
+            return value, expires - now
+
     def __len__(self):
         with self._lock:
             self._purge(self._now())

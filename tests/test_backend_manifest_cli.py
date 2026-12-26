@@ -24,3 +24,14 @@ class ManifestCliTests(unittest.TestCase):
             p=Path(d)/"snapshot"
             self.assertEqual(main(["snapshot",d,"--output",str(p)]),2)
             self.assertFalse(p.exists())
+
+    def test_duplicate_json_entries_raise_cli_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            before = Path(d) / "before.json"
+            after = Path(d) / "after.json"
+            before.write_text('{"a":"' + '0' * 64 + '","a":"' + '1' * 64 + '"}', encoding="utf-8")
+            after.write_text("{}", encoding="utf-8")
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error):
+                self.assertEqual(main(["diff", str(before), str(after)]), 2)
+            self.assertIn("duplicate manifest entry", error.getvalue())

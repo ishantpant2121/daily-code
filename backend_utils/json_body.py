@@ -33,4 +33,17 @@ def parse_request(raw: bytes, limit: int = 65536) -> dict[str, Any]:
         raise ValueError("JSON nesting too deep") from exc
     if not isinstance(result, dict):
         raise ValueError("expected JSON object")
+    # Escaped unpaired surrogates cannot be encoded as valid UTF-8 later.
+    # Iterate rather than recursively traversing arbitrary nested input.
+    pending = [result]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            if any(0xD800 <= ord(char) <= 0xDFFF for char in item):
+                raise ValueError("invalid Unicode scalar in JSON")
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
     return result

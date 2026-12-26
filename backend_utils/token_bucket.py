@@ -9,7 +9,10 @@ class TokenBucket:
             raise ValueError("capacity and rate must be finite and positive")
         self.capacity, self.rate = capacity, rate
         self._clock, self._lock = clock, Lock()
-        self._tokens, self._last = capacity, clock()
+        initial_time = clock()
+        if not math.isfinite(initial_time):
+            raise ValueError("clock must be finite and monotonic")
+        self._tokens, self._last = capacity, initial_time
 
     def acquire(self, amount: float = 1) -> tuple[bool, float]:
         """Return permission and seconds until enough tokens are available."""

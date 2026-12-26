@@ -9,9 +9,10 @@ Install the repository with `python -m pip install -e .` and run its tests with
 
 * `json_body.parse_request` and `body_stream.parse_stream` accept UTF-8 JSON
   objects, reject duplicate keys and nonfinite numbers, and bound input size.
-  The streaming helper expects a synchronous iterable of byte chunks.
+  The streaming helper expects a synchronous iterable of byte chunks and can
+  verify an exact declared length. Escaped lone Unicode surrogates are rejected.
 * `query_params.parse_query` retains repeated values. Use `single_value` when a
-  parameter must occur once.
+  parameter must occur once, or use `integer_value` for bounded integers.
 * `pagination.paginate` returns a page of a sequence with navigation offsets.
   `cursor.CursorCodec` signs offset cursors and binds them to a scope.
   Use a random secret of at least 32 bytes, keep it outside source control,
@@ -20,9 +21,11 @@ Install the repository with `python -m pip install -e .` and run its tests with
   Offset pagination can shift under concurrent edits.
 * `etag.entity_tag` hashes representation bytes; `not_modified` checks weak
   validators for GET/HEAD cache revalidation. It is not a general implementation
-  of HTTP preconditions.
+  of HTTP preconditions; `if_match` performs strong comparison for conditional
+  writes. Evaluate the validator inside the same atomic update as the write.
 * `problem.problem` builds machine-readable error bodies. Pass
   `application/problem+json` as the content type in the actual HTTP response.
+  `problem_response` prepares the status, UTF-8 body and no-store headers.
   Never place credentials, exception tracebacks or internal SQL in details.
 
 Example with a FastAPI application (FastAPI is an optional external dependency):
@@ -56,15 +59,19 @@ restricts contextual fields but does not sanitize arbitrary log messages.
 ## Service reliability
 
 * `retry.retry` retries only configured exception types, with capped backoff.
-  Retry read-only or idempotent operations; retrying a write can duplicate it.
+  An optional elapsed-time budget limits scheduling further attempts but does
+  not interrupt an operation already running. Retry read-only or idempotent
+  operations; retrying a write can duplicate it.
   `retry_after.retry_after` converts server retry hints to bounded seconds.
 * `token_bucket.TokenBucket` and `ttl_cache.TTLCache` protect state with locks,
   but are in-process only. They are not shared across worker processes.
+  `TTLCache.get_with_ttl` retrieves a live value and its remaining lifetime atomically.
 * `readiness.check_readiness` runs synchronous checks and returns simple
   status fields without exception messages. Configure timeouts in probes that
   perform database or network I/O.
 * `env_config.env_int` and `env_bool` read explicit mappings and report
-  missing or invalid settings without echoing the values.
+  missing or invalid settings without echoing the values. `env_float` validates
+  finite numeric ranges and `env_choice` accepts an explicit enumeration.
 
 ## SQLite jobs
 
@@ -87,7 +94,8 @@ finally:
 A claimed job is available again after its lease expires. Completion requires
 the original current lease. This is at-least-once delivery; workers must
 tolerate duplicate runs, and should choose appropriate leases. This minimal
-queue has no dead-letter policy or lease renewal. Each worker must use its own
+queue supports live-lease renewal, atomic batch enqueue, and rescheduling jobs
+without a live lease; it has no dead-letter policy. Each worker must use its own
 connection. The transaction helper rejects nested transactions rather than
 silently committing a caller's work.
 
@@ -100,6 +108,8 @@ python -m backend_utils.manifest_cli snapshot ./project --output before.json
 # Edit project files.
 python -m backend_utils.manifest_cli snapshot ./project --output after.json
 python -m backend_utils.manifest_cli diff before.json after.json
+# Or verify the current tree directly; no second snapshot needed.
+python -m backend_utils.manifest_cli verify ./project before.json
 ```
 
 The diff exit status is 0 for no changes, 1 for differences, and 2 for handled
@@ -109,12 +119,15 @@ whose files may change during a scan.
 
 `atomic_file.atomic_write` replaces local files after flushing the temporary
 file. It does not preserve an existing file's permissions or fsync the parent
-directory. `ndjson.iter_records` safely streams bounded JSON object lines;
+directory. `atomic_write_chunks` bounds output without buffering every chunk.
+`ndjson.iter_records` and `write_records` stream bounded JSON object lines;
 record errors include the offending line number without showing contents.
 
 Use `task_graph.plan_tasks` for validated deterministic task ordering and
 `task_runner.run_tasks` to skip dependent actions after a failure while
 continuing independent work. Both reject missing prerequisites and cycles.
+`task_layers` groups independent work into waves; `affected_tasks` selects changed
+nodes and downstream dependents for incremental builds.
 
 ## Design references
 
@@ -122,3 +135,23 @@ The implementation is original; no third-party code is vendored. HTTP field
 conventions are informed by [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110)
 (conditional validators and Retry-After) and
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (problem details).
+
+
+## Composing a request handler
+
+`json_http_request.parse_json_http_request` validates method, origin-form target,
+Content-Type, transfer encoding and declared body length before yielding a JSON
+object. Use `content_type.parse_content_type` to retrieve validated media
+parameters, `cookies.parse_cookies` to reject duplicate names, and
+`set_cookie.set_cookie` to construct host-only cookies with Secure and HttpOnly
+enabled by default. These primitives are not authentication or CSRF protection.
+`forward_headers.end_to_end_headers` removes hop-by-hop HTTP fields but does not
+implement framing, proxy identity validation, or routing.
+
+The `examples/backend_request_flow.py` handler composes strict request parsing,
+idempotency, SQLite jobs and Problem Details. The supplied request key must
+already be scoped to an authenticated user and operation. The example's
+idempotency cache is bounded and thread-safe within one process, not durable or
+distributed. Its retention window starts when a request is accepted; a pending
+request is never evicted. Side effects that must remain idempotent across
+crashes need records stored in the same durable database transaction.
