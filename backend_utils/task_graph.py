@@ -20,3 +20,18 @@ def plan_tasks(tasks: Mapping[str, Iterable[str]]) -> list[str]:
     if len(order)!=len(deps):
         raise ValueError("cyclic prerequisites prevent a complete plan")
     return order
+
+
+def task_layers(tasks: Mapping[str, Iterable[str]]) -> list[list[str]]:
+    """Group independent tasks into deterministic prerequisite-complete waves."""
+    deps = {name: tuple(required) for name, required in tasks.items()}
+    order = plan_tasks(deps)
+    depths = {}
+    layers: list[list[str]] = []
+    for name in order:
+        depth = max((depths[d] + 1 for d in deps[name]), default=0)
+        depths[name] = depth
+        if depth == len(layers):
+            layers.append([])
+        layers[depth].append(name)
+    return [sorted(layer) for layer in layers]
