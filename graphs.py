@@ -515,3 +515,28 @@ def dag_shortest_paths(graph, start):
             if candidate < distance.get(neighbor, math.inf):
                 distance[neighbor] = candidate
     return distance
+
+
+def zero_one_bfs(graph, start):
+    """Return shortest distances on a graph with integer edge costs 0 or 1."""
+    adjacency = {}
+    for node, edges in graph.items():
+        items = list(edges)
+        if any(type(weight) is not int or weight not in (0, 1) for _, weight in items):
+            raise ValueError("edge weights must be 0 or 1")
+        adjacency[node] = items
+    distances = {start: 0}
+    queue = deque([(start, 0)])
+    while queue:
+        node, distance = queue.popleft()
+        if distance != distances[node]:
+            continue
+        for neighbor, weight in adjacency.get(node, ()):
+            candidate = distance + weight
+            if candidate < distances.get(neighbor, math.inf):
+                distances[neighbor] = candidate
+                if weight:
+                    queue.append((neighbor, candidate))
+                else:
+                    queue.appendleft((neighbor, candidate))
+    return distances
