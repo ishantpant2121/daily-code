@@ -95,3 +95,24 @@ def minimum_meeting_rooms(intervals):
         heappush(endings,end)
         peak = max(peak,len(endings))
     return peak
+
+
+def interval_intersections(first, second):
+    """Intersect unions of arbitrary closed intervals, retaining point intersections."""
+    left = merge_intervals(first)
+    right = merge_intervals(second)
+    i = j = 0
+    output = []
+    while i < len(left) and j < len(right):
+        start = max(left[i][0],right[j][0])
+        end = min(left[i][1],right[j][1])
+        if start <= end:
+            output.append((start,end))
+        if left[i][1] < right[j][1]:
+            i += 1
+        elif left[i][1] > right[j][1]:
+            j += 1
+        else:
+            i += 1
+            j += 1
+    return output
