@@ -251,3 +251,20 @@ def weighted_interval_schedule(jobs):
         else:
             i -= 1
     return best[-1], selected[::-1]
+
+
+def longest_palindromic_subsequence_length(sequence):
+    """Return the longest palindromic subsequence length in O(n²) time, O(n) space."""
+    items = list(sequence)
+    best = [0] * len(items)
+    for left in range(len(items) - 1, -1, -1):
+        diagonal = 0
+        best[left] = 1
+        for right in range(left + 1, len(items)):
+            old = best[right]
+            if items[left] == items[right]:
+                best[right] = diagonal + 2
+            else:
+                best[right] = max(best[right], best[right - 1])
+            diagonal = old
+    return best[-1] if best else 0
