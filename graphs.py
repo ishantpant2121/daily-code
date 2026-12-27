@@ -463,3 +463,30 @@ def bfs_shortest_path(graph, start, goal):
                 parents[neighbor] = node
                 queue.append(neighbor)
     return None, []
+
+
+def bipartite_coloring(graph):
+    """Return a two-color dictionary, or None when any component is non-bipartite.
+
+    Each listed edge is treated as undirected, including neighbor-only vertices.
+    """
+    adjacency = {node: set() for node in graph}
+    for node, neighbors in graph.items():
+        for neighbor in neighbors:
+            adjacency[node].add(neighbor)
+            adjacency.setdefault(neighbor, set()).add(node)
+    colors = {}
+    for start in adjacency:
+        if start in colors:
+            continue
+        colors[start] = 0
+        queue = deque([start])
+        while queue:
+            node = queue.popleft()
+            for neighbor in adjacency[node]:
+                if neighbor not in colors:
+                    colors[neighbor] = 1 - colors[node]
+                    queue.append(neighbor)
+                elif colors[neighbor] == colors[node]:
+                    return None
+    return colors
