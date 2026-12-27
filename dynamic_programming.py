@@ -171,3 +171,31 @@ def reconstruct_lis(values):
         result.append(items[current])
         current = previous[current]
     return result[::-1]
+
+
+def coin_change_combinations(coins, amount):
+    """Count unordered multisets of unlimited coins that sum to amount.
+
+    Runs in pseudo-polynomial O(amount * unique denominations) time.
+    """
+    if type(amount) is not int or amount < 0:
+        raise ValueError("amount must be a non-negative integer")
+    denominations = list(coins)
+    if any(type(coin) is not int or coin <= 0 for coin in denominations):
+        raise ValueError("coins must be positive integers")
+    denominations = sorted({coin for coin in denominations if coin <= amount})
+    if amount == 0:
+        return 1
+    if not denominations:
+        return 0
+    from math import gcd
+    divisor = gcd(*denominations)
+    if amount % divisor:
+        return 0
+    amount //= divisor
+    ways = [1] + [0] * amount
+    for coin in denominations:
+        coin //= divisor
+        for total in range(coin, amount + 1):
+            ways[total] += ways[total - coin]
+    return ways[amount]
