@@ -150,3 +150,52 @@ def longest_palindromic_substring(text: str) -> str:
             if center + k - 1 > right:
                 left, right = start, center + k - 1
     return text[best_start:best_start+best_length]
+
+
+class AhoCorasick:
+    """Compile nonempty string patterns and report overlapping matches."""
+
+    def __init__(self, patterns):
+        from collections import deque
+        self._next = [{}]
+        self._failure = [0]
+        self._outputs = [[]]
+        patterns = list(patterns)
+        if any(not isinstance(p, str) or not p for p in patterns):
+            raise ValueError("patterns must be nonempty strings")
+        self._patterns = tuple(dict.fromkeys(patterns))
+        for pattern in self._patterns:
+            node = 0
+            for char in pattern:
+                if char not in self._next[node]:
+                    self._next[node][char] = len(self._next)
+                    self._next.append({})
+                    self._failure.append(0)
+                    self._outputs.append([])
+                node = self._next[node][char]
+            self._outputs[node].append(pattern)
+        queue = deque(self._next[0].values())
+        while queue:
+            node = queue.popleft()
+            for char, child in self._next[node].items():
+                fallback = self._failure[node]
+                while fallback and char not in self._next[fallback]:
+                    fallback = self._failure[fallback]
+                target = self._next[fallback].get(char, 0)
+                self._failure[child] = target
+                self._outputs[child].extend(self._outputs[target])
+                queue.append(child)
+
+    def search(self, text: str) -> dict[str, list[int]]:
+        """Return positions per unique pattern, including zero-match patterns."""
+        if not isinstance(text, str):
+            raise TypeError("text must be a string")
+        result = {pattern: [] for pattern in self._patterns}
+        node = 0
+        for index, char in enumerate(text):
+            while node and char not in self._next[node]:
+                node = self._failure[node]
+            node = self._next[node].get(char, 0)
+            for pattern in self._outputs[node]:
+                result[pattern].append(index - len(pattern) + 1)
+        return result
