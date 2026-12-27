@@ -31,3 +31,29 @@ def level_order(root):
             if n.right:q.append(n.right)
         levels.append(row)
     return levels
+
+
+def tree_diameter(root):
+    """Return the longest path length in edges in a binary tree.
+
+    Uses an iterative postorder traversal and assumes an acyclic tree.
+    """
+    if root is None:
+        return 0
+    height = {}
+    diameter = 0
+    stack = [(root, False)]
+    while stack:
+        node, visited = stack.pop()
+        if visited:
+            left = height.pop(id(node.left), 0)
+            right = height.pop(id(node.right), 0)
+            height[id(node)] = 1 + max(left, right)
+            diameter = max(diameter, left + right)
+        else:
+            stack.append((node, True))
+            if node.right is not None:
+                stack.append((node.right, False))
+            if node.left is not None:
+                stack.append((node.left, False))
+    return diameter
