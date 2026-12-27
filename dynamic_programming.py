@@ -146,3 +146,28 @@ def edit_distance(source, target):
             ))
         previous = current
     return previous[-1]
+
+
+def reconstruct_lis(values):
+    """Return one longest strictly increasing subsequence in O(n log n) time."""
+    from bisect import bisect_left
+    items = list(values)
+    tails = []
+    tail_indices = []
+    previous = [-1] * len(items)
+    for index, value in enumerate(items):
+        position = bisect_left(tails, value)
+        if position:
+            previous[index] = tail_indices[position - 1]
+        if position == len(tails):
+            tails.append(value)
+            tail_indices.append(index)
+        else:
+            tails[position] = value
+            tail_indices[position] = index
+    result = []
+    current = tail_indices[-1] if tail_indices else -1
+    while current != -1:
+        result.append(items[current])
+        current = previous[current]
+    return result[::-1]
