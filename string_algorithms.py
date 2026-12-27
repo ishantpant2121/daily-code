@@ -119,3 +119,34 @@ def minimal_rotation_index(text: str) -> int:
                 j = i + 1
         matched = 0
     return min(i, j)
+
+
+def longest_palindromic_substring(text: str) -> str:
+    """Return the longest contiguous palindrome, preferring the leftmost tie.
+
+    Manacher's odd and even radius passes take O(n) time and O(n) space.
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    n = len(text)
+    best_start = best_length = 0
+    for even in (False, True):
+        radius = [0] * n
+        left, right = 0, -1
+        for center in range(n):
+            if center > right:
+                k = 0 if even else 1
+            else:
+                mirror = left + right - center + int(even)
+                k = min(radius[mirror], right - center + 1)
+            while (center - k - int(even) >= 0 and center + k < n
+                   and text[center-k-int(even)] == text[center+k]):
+                k += 1
+            radius[center] = k
+            start = center - k + (0 if even else 1)
+            length = 2*k - (0 if even else 1)
+            if length > best_length or (length == best_length and start < best_start):
+                best_start, best_length = start, length
+            if center + k - 1 > right:
+                left, right = start, center + k - 1
+    return text[best_start:best_start+best_length]
