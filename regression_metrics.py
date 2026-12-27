@@ -295,3 +295,26 @@ def mean_squared_log_error(y_true: Iterable[Real], y_pred: Iterable[Real]) -> fl
 def root_mean_squared_log_error(y_true: Iterable[Real], y_pred: Iterable[Real]) -> float:
     """Return the square root of mean squared logarithmic error."""
     return math.sqrt(mean_squared_log_error(y_true, y_pred))
+
+
+def mean_pinball_loss(y_true: Iterable[Real], y_pred: Iterable[Real],
+                      *, alpha: Real = 0.5) -> float:
+    """Return mean quantile loss, penalizing underprediction by alpha.
+
+    At alpha=0.5 this is half the mean absolute error.
+    """
+    if isinstance(alpha,bool) or not isinstance(alpha,Real) or not 0 < alpha < 1:
+        raise ValueError("alpha must be strictly between zero and one")
+    alpha = float(alpha)
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be representable strictly between zero and one")
+    actual,predicted = _paired_values(y_true,y_pred)
+    losses = []
+    for truth, prediction in zip(actual,predicted):
+        weight = alpha if truth >= prediction else 1-alpha
+        difference = abs(truth-prediction)
+        loss = difference*weight if math.isfinite(difference) else abs(truth*weight-prediction*weight)
+        if not math.isfinite(loss):
+            raise ValueError("pinball loss exceeds finite floating-point range")
+        losses.append(loss)
+    return _stable_mean(losses,"mean pinball loss exceeds finite floating-point range")
