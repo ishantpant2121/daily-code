@@ -57,3 +57,29 @@ def tree_diameter(root):
             if node.left is not None:
                 stack.append((node.left, False))
     return diameter
+
+
+def lowest_common_ancestor(root, first, second):
+    """Return the common ancestor node, or None if either node is absent.
+
+    Nodes are distinguished by identity, so duplicate values are harmless.
+    """
+    if root is None or first is None or second is None:
+        return None
+    parents = {id(root): None}
+    stack = [root]
+    while stack and (id(first) not in parents or id(second) not in parents):
+        node = stack.pop()
+        for child in (node.left, node.right):
+            if child is not None and id(child) not in parents:
+                parents[id(child)] = node
+                stack.append(child)
+    if id(first) not in parents or id(second) not in parents:
+        return None
+    ancestors = set()
+    while first is not None:
+        ancestors.add(id(first))
+        first = parents[id(first)]
+    while id(second) not in ancestors:
+        second = parents[id(second)]
+    return second
