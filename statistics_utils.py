@@ -236,3 +236,24 @@ def weighted_mean(values: Iterable[Real], weights: Iterable[Real]) -> float:
         raise ValueError("total weight must be positive")
     return float(sum(Fraction(value) * weight
                      for value, weight in zip(numbers, exact_weights)) / total)
+
+
+def median_absolute_deviation(values: Iterable[Real]) -> float:
+    """Return unscaled median absolute deviation from the sample median.
+
+    Exact rational deviations avoid overflow from extreme outlying values.
+    """
+    from fractions import Fraction
+    numbers = sorted(Fraction(v) for v in _values(values, "values"))
+
+    def middle(sorted_numbers):
+        midpoint = len(sorted_numbers)//2
+        return (sorted_numbers[midpoint] if len(sorted_numbers)%2
+                else (sorted_numbers[midpoint-1]+sorted_numbers[midpoint])/2)
+
+    center = middle(numbers)
+    deviations = sorted(abs(v-center) for v in numbers)
+    try:
+        return float(middle(deviations))
+    except OverflowError:
+        raise ValueError("median absolute deviation exceeds finite float range") from None
