@@ -219,3 +219,35 @@ def minimum_partition_difference(values):
         if reachable >> target & 1:
             return total - 2 * target
     return total - 2 * (reachable.bit_length() - 1)
+
+
+def weighted_interval_schedule(jobs):
+    """Return (maximum reward, selected jobs) for (start, end, integer reward).
+
+    Nonoverlapping intervals may touch. Negative-reward jobs may be skipped.
+    """
+    from bisect import bisect_right
+    items = list(jobs)
+    for start, end, reward in items:
+        if start >= end or type(reward) is not int:
+            raise ValueError("job must have start < end and an integer reward")
+    items.sort(key=lambda item: (item[1], item[0]))
+    ends = [item[1] for item in items]
+    best = [0] * (len(items) + 1)
+    previous = []
+    chosen = []
+    for i, (start, end, reward) in enumerate(items):
+        predecessor = bisect_right(ends, start, hi=i)
+        previous.append(predecessor)
+        take = best[predecessor] + reward
+        chosen.append(take > best[i])
+        best[i + 1] = max(best[i], take)
+    selected = []
+    i = len(items)
+    while i:
+        if chosen[i - 1]:
+            selected.append(items[i - 1])
+            i = previous[i - 1]
+        else:
+            i -= 1
+    return best[-1], selected[::-1]
