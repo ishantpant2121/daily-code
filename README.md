@@ -471,3 +471,10 @@ exact, case-sensitive source-system sentinels. These markers share the
 column's nullability policy and are excluded from uniqueness, numeric bounds,
 composite keys, and comparisons. See the
 [CSV row-quality guide](docs/csv_row_quality.md#configurable-missing-value-markers).
+
+
+### Algorithm workflow reference
+
+See [Algorithm workflows](docs/algorithm_workflows.md) for the graph traversal,
+dynamic programming, string matching, range queries, robust statistics, and
+ranking metrics APIs, including a runnable workload scheduling example.
