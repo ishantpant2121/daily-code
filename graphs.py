@@ -540,3 +540,20 @@ def zero_one_bfs(graph, start):
                 else:
                     queue.appendleft((neighbor, candidate))
     return distances
+
+
+def multi_source_distances(graph, sources):
+    """Find minimum unweighted directed distance from any supplied source."""
+    distances = {}
+    queue = deque()
+    for source in sources:
+        if source not in distances:
+            distances[source] = 0
+            queue.append(source)
+    while queue:
+        node = queue.popleft()
+        for neighbor in graph.get(node, ()):
+            if neighbor not in distances:
+                distances[neighbor] = distances[node] + 1
+                queue.append(neighbor)
+    return distances
