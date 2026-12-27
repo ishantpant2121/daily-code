@@ -199,3 +199,23 @@ def coin_change_combinations(coins, amount):
         for total in range(coin, amount + 1):
             ways[total] += ways[total - coin]
     return ways[amount]
+
+
+def minimum_partition_difference(values):
+    """Minimum difference between sums of two partitions of nonnegative integers.
+
+    Uses a bitset of half the sum (pseudo-polynomial space and time).
+    """
+    items = list(values)
+    if any(type(value) is not int or value < 0 for value in items):
+        raise ValueError("values must be non-negative integers")
+    total = sum(items)
+    target = total // 2
+    reachable = 1
+    mask = (1 << (target + 1)) - 1
+    for value in items:
+        if value <= target:
+            reachable |= (reachable << value) & mask
+        if reachable >> target & 1:
+            return total - 2 * target
+    return total - 2 * (reachable.bit_length() - 1)
