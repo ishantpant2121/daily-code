@@ -1,0 +1,55 @@
+"""Ranking evaluation for graded and binary relevance sequences."""
+import math
+from numbers import Real
+
+
+def ndcg_at_k(relevances, k: int) -> float:
+    """Compute normalized discounted cumulative gain with linear relevance gains.
+
+    Supply relevances in predicted rank order. The ideal ordering is descending
+    relevance. All-zero gains return zero. Cutoffs larger than the list truncate.
+    """
+    if type(k) is not int or k < 1:
+        raise ValueError("k must be a positive integer")
+    values = []
+    for value in relevances:
+        if isinstance(value,bool) or not isinstance(value,Real):
+            raise ValueError("relevances must be finite nonnegative numbers")
+        try:
+            value = float(value)
+        except (OverflowError,ValueError):
+            raise ValueError("relevances must be finite nonnegative numbers") from None
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("relevances must be finite nonnegative numbers")
+        values.append(value)
+    if not values:
+        raise ValueError("relevances cannot be empty")
+    scale = max(values)
+    if scale == 0:
+        return 0.0
+    from heapq import nlargest
+    gains = [value/scale for value in values]
+    def dcg(ordered):
+        return math.fsum(gain/math.log2(rank+1) for rank,gain in enumerate(ordered,1))
+    score = dcg(gains[:k])/dcg(nlargest(k,gains))
+    return min(1.0,max(0.0,score))
+
+
+def mean_reciprocal_rank(queries) -> float:
+    """Average reciprocal rank of the first relevant result for each query.
+
+    Each query is an iterable of boolean or 0/1 relevance labels in rank order.
+    Queries with no relevant result, including empty queries, contribute zero.
+    """
+    scores = []
+    for query in queries:
+        first = 0
+        for rank,label in enumerate(query,1):
+            if type(label) not in (int,bool) or label not in (0,1):
+                raise ValueError("relevance labels must be binary")
+            if label and first == 0:
+                first = rank
+        scores.append(1/first if first else 0.0)
+    if not scores:
+        raise ValueError("at least one query is required")
+    return math.fsum(scores)/len(scores)
