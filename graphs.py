@@ -557,3 +557,24 @@ def multi_source_distances(graph, sources):
                 distances[neighbor] = distances[node] + 1
                 queue.append(neighbor)
     return distances
+
+
+def shortest_path_counts(graph, start):
+    """Return (distance, path-count) per reachable node in an unweighted graph.
+
+    Repeated edges between the same vertices count as one vertex transition.
+    """
+    distances = {start: 0}
+    ways = {start: 1}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for neighbor in dict.fromkeys(graph.get(node, ())):
+            next_distance = distances[node] + 1
+            if neighbor not in distances:
+                distances[neighbor] = next_distance
+                ways[neighbor] = 0
+                queue.append(neighbor)
+            if distances[neighbor] == next_distance:
+                ways[neighbor] += ways[node]
+    return {node: (distance, ways[node]) for node, distance in distances.items()}
