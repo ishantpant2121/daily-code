@@ -22,3 +22,24 @@ class FenwickTree:
             total += self.tree[end]
             end -= end & -end
         return total
+
+
+    @classmethod
+    def from_values(cls, values):
+        """Build directly from integer values in O(n) time."""
+        items = list(values)
+        if any(type(value) is not int for value in items):
+            raise ValueError("values must be integers")
+        result = cls(len(items))
+        for index, value in enumerate(items, 1):
+            result.tree[index] += value
+            parent = index + (index & -index)
+            if parent <= result.size:
+                result.tree[parent] += result.tree[index]
+        return result
+
+    def range_sum(self, left, right):
+        """Return [left, right) sum using two O(log n) prefix queries."""
+        if type(left) is not int or type(right) is not int or not 0 <= left <= right <= self.size:
+            raise IndexError((left, right))
+        return self.prefix(right) - self.prefix(left)
