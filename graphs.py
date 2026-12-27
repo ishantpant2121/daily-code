@@ -490,3 +490,28 @@ def bipartite_coloring(graph):
                 elif colors[neighbor] == colors[node]:
                     return None
     return colors
+
+
+def dag_shortest_paths(graph, start):
+    """Return reachable distances in a weighted DAG in O(V + E) time.
+
+    Negative edges are allowed; cycles and nonfinite weights are rejected,
+    including in disconnected components.
+    """
+    adjacency = {
+        node: [(neighbor, _validated_weight(weight, allow_negative=True))
+               for neighbor, weight in edges]
+        for node, edges in graph.items()
+    }
+    adjacency.setdefault(start, [])
+    order = topological_sort({node: [neighbor for neighbor, _ in edges]
+                              for node, edges in adjacency.items()})
+    distance = {start: 0.0}
+    for node in order:
+        if node not in distance:
+            continue
+        for neighbor, weight in adjacency.get(node, ()):
+            candidate = _add_finite_cost(distance[node], weight, "DAG shortest paths")
+            if candidate < distance.get(neighbor, math.inf):
+                distance[neighbor] = candidate
+    return distance
