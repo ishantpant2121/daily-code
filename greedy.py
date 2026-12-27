@@ -79,3 +79,40 @@ def minimum_interval_removals(intervals):
     """Return the fewest removals needed for non-overlapping intervals."""
     intervals = list(intervals)
     return len(intervals) - len(activity_selection(intervals))
+
+
+def minimum_meeting_rooms(intervals):
+    """Return peak simultaneous half-open intervals in O(n log n) time."""
+    from heapq import heappop, heappush
+    items = list(intervals)
+    if any(not start < end for start, end in items):
+        raise ValueError("each meeting must start before its end")
+    endings = []
+    peak = 0
+    for start, end in sorted(items):
+        while endings and endings[0] <= start:
+            heappop(endings)
+        heappush(endings,end)
+        peak = max(peak,len(endings))
+    return peak
+
+
+def interval_intersections(first, second):
+    """Intersect unions of arbitrary closed intervals, retaining point intersections."""
+    left = merge_intervals(first)
+    right = merge_intervals(second)
+    i = j = 0
+    output = []
+    while i < len(left) and j < len(right):
+        start = max(left[i][0],right[j][0])
+        end = min(left[i][1],right[j][1])
+        if start <= end:
+            output.append((start,end))
+        if left[i][1] < right[j][1]:
+            i += 1
+        elif left[i][1] > right[j][1]:
+            j += 1
+        else:
+            i += 1
+            j += 1
+    return output

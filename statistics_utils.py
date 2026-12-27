@@ -215,3 +215,45 @@ def spearman_correlation(first: Iterable[Real], second: Iterable[Real]) -> float
     if len(left) != len(right):
         raise ValueError("inputs must have equal lengths")
     return pearson_correlation(ranks(left), ranks(right))
+
+
+def weighted_mean(values: Iterable[Real], weights: Iterable[Real]) -> float:
+    """Return mean with nonnegative finite weights and a positive total.
+
+    Exact rational intermediates for validated float inputs prevent avoidable
+    overflow or underflow in products and in the total weight.
+    """
+    from fractions import Fraction
+    numbers = _values(values, "values")
+    masses = _values(weights, "weights")
+    if len(numbers) != len(masses):
+        raise ValueError("values and weights must have equal lengths")
+    if any(weight < 0 for weight in masses):
+        raise ValueError("weights must be non-negative")
+    exact_weights = [Fraction(weight) for weight in masses]
+    total = sum(exact_weights)
+    if total == 0:
+        raise ValueError("total weight must be positive")
+    return float(sum(Fraction(value) * weight
+                     for value, weight in zip(numbers, exact_weights)) / total)
+
+
+def median_absolute_deviation(values: Iterable[Real]) -> float:
+    """Return unscaled median absolute deviation from the sample median.
+
+    Exact rational deviations avoid overflow from extreme outlying values.
+    """
+    from fractions import Fraction
+    numbers = sorted(Fraction(v) for v in _values(values, "values"))
+
+    def middle(sorted_numbers):
+        midpoint = len(sorted_numbers)//2
+        return (sorted_numbers[midpoint] if len(sorted_numbers)%2
+                else (sorted_numbers[midpoint-1]+sorted_numbers[midpoint])/2)
+
+    center = middle(numbers)
+    deviations = sorted(abs(v-center) for v in numbers)
+    try:
+        return float(middle(deviations))
+    except OverflowError:
+        raise ValueError("median absolute deviation exceeds finite float range") from None

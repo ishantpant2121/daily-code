@@ -52,6 +52,7 @@ py-modules = [
     "pca",
     "random_forest",
     "random_forest_regressor",
+    "ranking_metrics",
     "preprocessing",
     "recursion",
     "regression_metrics",

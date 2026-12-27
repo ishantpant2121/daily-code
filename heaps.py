@@ -45,3 +45,26 @@ def merge_sorted_lists(lists):
                 (lists[list_index][next_index], list_index, next_index),
             )
     return merged
+
+
+def merge_sorted_iterables(iterables):
+    """Yield sorted values lazily, retaining one value per active sorted source.
+
+    Sources must already be sorted; equal values follow source-index order.
+    """
+    heap = []
+    for index, source in enumerate(iterables):
+        iterator = iter(source)
+        try:
+            value = next(iterator)
+        except StopIteration:
+            continue
+        heappush(heap, (value, index, iterator))
+    while heap:
+        value, index, iterator = heappop(heap)
+        yield value
+        try:
+            next_value = next(iterator)
+        except StopIteration:
+            continue
+        heappush(heap, (next_value, index, iterator))

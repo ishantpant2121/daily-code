@@ -443,3 +443,138 @@ def strongly_connected_components(graph):
                     stack.append(neighbor)
         components.append(component)
     return components
+
+
+def bfs_shortest_path(graph, start, goal):
+    """Return (hop count, vertex path) or (None, []) if unreachable."""
+    parents = {start: start}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        if node == goal:
+            path = [node]
+            while node != start:
+                node = parents[node]
+                path.append(node)
+            path.reverse()
+            return len(path) - 1, path
+        for neighbor in graph.get(node, ()):
+            if neighbor not in parents:
+                parents[neighbor] = node
+                queue.append(neighbor)
+    return None, []
+
+
+def bipartite_coloring(graph):
+    """Return a two-color dictionary, or None when any component is non-bipartite.
+
+    Each listed edge is treated as undirected, including neighbor-only vertices.
+    """
+    adjacency = {node: set() for node in graph}
+    for node, neighbors in graph.items():
+        for neighbor in neighbors:
+            adjacency[node].add(neighbor)
+            adjacency.setdefault(neighbor, set()).add(node)
+    colors = {}
+    for start in adjacency:
+        if start in colors:
+            continue
+        colors[start] = 0
+        queue = deque([start])
+        while queue:
+            node = queue.popleft()
+            for neighbor in adjacency[node]:
+                if neighbor not in colors:
+                    colors[neighbor] = 1 - colors[node]
+                    queue.append(neighbor)
+                elif colors[neighbor] == colors[node]:
+                    return None
+    return colors
+
+
+def dag_shortest_paths(graph, start):
+    """Return reachable distances in a weighted DAG in O(V + E) time.
+
+    Negative edges are allowed; cycles and nonfinite weights are rejected,
+    including in disconnected components.
+    """
+    adjacency = {
+        node: [(neighbor, _validated_weight(weight, allow_negative=True))
+               for neighbor, weight in edges]
+        for node, edges in graph.items()
+    }
+    adjacency.setdefault(start, [])
+    order = topological_sort({node: [neighbor for neighbor, _ in edges]
+                              for node, edges in adjacency.items()})
+    distance = {start: 0.0}
+    for node in order:
+        if node not in distance:
+            continue
+        for neighbor, weight in adjacency.get(node, ()):
+            candidate = _add_finite_cost(distance[node], weight, "DAG shortest paths")
+            if candidate < distance.get(neighbor, math.inf):
+                distance[neighbor] = candidate
+    return distance
+
+
+def zero_one_bfs(graph, start):
+    """Return shortest distances on a graph with integer edge costs 0 or 1."""
+    adjacency = {}
+    for node, edges in graph.items():
+        items = list(edges)
+        if any(type(weight) is not int or weight not in (0, 1) for _, weight in items):
+            raise ValueError("edge weights must be 0 or 1")
+        adjacency[node] = items
+    distances = {start: 0}
+    queue = deque([(start, 0)])
+    while queue:
+        node, distance = queue.popleft()
+        if distance != distances[node]:
+            continue
+        for neighbor, weight in adjacency.get(node, ()):
+            candidate = distance + weight
+            if candidate < distances.get(neighbor, math.inf):
+                distances[neighbor] = candidate
+                if weight:
+                    queue.append((neighbor, candidate))
+                else:
+                    queue.appendleft((neighbor, candidate))
+    return distances
+
+
+def multi_source_distances(graph, sources):
+    """Find minimum unweighted directed distance from any supplied source."""
+    distances = {}
+    queue = deque()
+    for source in sources:
+        if source not in distances:
+            distances[source] = 0
+            queue.append(source)
+    while queue:
+        node = queue.popleft()
+        for neighbor in graph.get(node, ()):
+            if neighbor not in distances:
+                distances[neighbor] = distances[node] + 1
+                queue.append(neighbor)
+    return distances
+
+
+def shortest_path_counts(graph, start):
+    """Return (distance, path-count) per reachable node in an unweighted graph.
+
+    Repeated edges between the same vertices count as one vertex transition.
+    """
+    distances = {start: 0}
+    ways = {start: 1}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for neighbor in dict.fromkeys(graph.get(node, ())):
+            next_distance = distances[node] + 1
+            if neighbor not in distances:
+                distances[neighbor] = next_distance
+                ways[neighbor] = 0
+                queue.append(neighbor)
+            if distances[neighbor] == next_distance:
+                ways[neighbor] += ways[node]
+    return {node: (distance, ways[node]) for node, distance in distances.items()}

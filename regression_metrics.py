@@ -295,3 +295,45 @@ def mean_squared_log_error(y_true: Iterable[Real], y_pred: Iterable[Real]) -> fl
 def root_mean_squared_log_error(y_true: Iterable[Real], y_pred: Iterable[Real]) -> float:
     """Return the square root of mean squared logarithmic error."""
     return math.sqrt(mean_squared_log_error(y_true, y_pred))
+
+
+def mean_pinball_loss(y_true: Iterable[Real], y_pred: Iterable[Real],
+                      *, alpha: Real = 0.5) -> float:
+    """Return mean quantile loss, penalizing underprediction by alpha.
+
+    At alpha=0.5 this is half the mean absolute error.
+    """
+    if isinstance(alpha,bool) or not isinstance(alpha,Real) or not 0 < alpha < 1:
+        raise ValueError("alpha must be strictly between zero and one")
+    alpha = float(alpha)
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be representable strictly between zero and one")
+    actual,predicted = _paired_values(y_true,y_pred)
+    losses = []
+    for truth, prediction in zip(actual,predicted):
+        weight = alpha if truth >= prediction else 1-alpha
+        difference = abs(truth-prediction)
+        loss = difference*weight if math.isfinite(difference) else abs(truth*weight-prediction*weight)
+        if not math.isfinite(loss):
+            raise ValueError("pinball loss exceeds finite floating-point range")
+        losses.append(loss)
+    return _stable_mean(losses,"mean pinball loss exceeds finite floating-point range")
+
+
+def mean_absolute_percentage_error(y_true: Iterable[Real], y_pred: Iterable[Real]) -> float:
+    """Return mean absolute relative error as a fraction (0.2 means 20%).
+
+    Zero actual targets make the metric undefined and raise ValueError.
+    """
+    actual,predicted = _paired_values(y_true,y_pred)
+    ratios = []
+    for truth, prediction in zip(actual,predicted):
+        if truth == 0:
+            raise ValueError("percentage error is undefined for zero targets")
+        difference = truth-prediction
+        ratio = (abs(difference)/abs(truth) if math.isfinite(difference)
+                 else abs(1-prediction/truth))
+        if not math.isfinite(ratio):
+            raise ValueError("percentage error exceeds finite floating-point range")
+        ratios.append(ratio)
+    return _stable_mean(ratios,"mean percentage error exceeds finite floating-point range")
