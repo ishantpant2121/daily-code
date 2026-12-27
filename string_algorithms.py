@@ -89,3 +89,33 @@ def rabin_karp_search(text: str, pattern: str) -> list[int]:
             incoming = ord(text[start + pattern_length]) + 1
             window_hash = ((window_hash - outgoing) * base + incoming) % modulus
     return matches
+
+
+def minimal_rotation_index(text: str) -> int:
+    """Return the earliest starting index of a lexicographically minimal rotation.
+
+    Uses two candidate starts and skips provably inferior prefixes in O(n) time.
+    The empty string has rotation index zero.
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    n = len(text)
+    if not n:
+        return 0
+    doubled = text + text
+    i, j, matched = 0, 1, 0
+    while i < n and j < n and matched < n:
+        a, b = doubled[i + matched], doubled[j + matched]
+        if a == b:
+            matched += 1
+            continue
+        if a > b:
+            i += matched + 1
+            if i <= j:
+                i = j + 1
+        else:
+            j += matched + 1
+            if j <= i:
+                j = i + 1
+        matched = 0
+    return min(i, j)
