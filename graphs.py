@@ -443,3 +443,23 @@ def strongly_connected_components(graph):
                     stack.append(neighbor)
         components.append(component)
     return components
+
+
+def bfs_shortest_path(graph, start, goal):
+    """Return (hop count, vertex path) or (None, []) if unreachable."""
+    parents = {start: start}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        if node == goal:
+            path = [node]
+            while node != start:
+                node = parents[node]
+                path.append(node)
+            path.reverse()
+            return len(path) - 1, path
+        for neighbor in graph.get(node, ()):
+            if neighbor not in parents:
+                parents[neighbor] = node
+                queue.append(neighbor)
+    return None, []
