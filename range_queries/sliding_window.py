@@ -35,3 +35,27 @@ def window_distinct_counts(values, width):
         if len(window) == width:
             result.append(len(counts))
     return result
+
+
+def shortest_subarray_at_least(values, target):
+    """Return shortest nonempty integer subarray with sum >= target, or None.
+
+    Negative values are supported. The monotonic prefix deque takes O(n) time.
+    """
+    if type(target) is not int:
+        raise ValueError("target must be an integer")
+    prefix = 0
+    candidates = deque([(0,0)])
+    best = None
+    for index, value in enumerate(values, 1):
+        if type(value) is not int:
+            raise ValueError("values must be integers")
+        prefix += value
+        while candidates and prefix - candidates[0][1] >= target:
+            left, _ = candidates.popleft()
+            length = index-left
+            best = length if best is None else min(best,length)
+        while candidates and prefix <= candidates[-1][1]:
+            candidates.pop()
+        candidates.append((index,prefix))
+    return best
