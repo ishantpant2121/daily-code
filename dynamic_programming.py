@@ -268,3 +268,41 @@ def longest_palindromic_subsequence_length(sequence):
                 best[right] = max(best[right], best[right - 1])
             diagonal = old
     return best[-1] if best else 0
+
+
+def matrix_chain_order(dimensions):
+    """Return (minimum scalar multiplications, parenthesized expression).
+
+    dimensions encodes matrices A1..An of shape dimensions[i] x dimensions[i+1].
+    Uses O(n³) time and O(n²) table space, with iterative reconstruction.
+    """
+    dims = list(dimensions)
+    if len(dims) < 2 or any(type(d) is not int or d <= 0 for d in dims):
+        raise ValueError("at least two positive integer dimensions required")
+    n = len(dims) - 1
+    cost = [[0] * n for _ in range(n)]
+    split = [[0] * n for _ in range(n)]
+    for width in range(2, n + 1):
+        for i in range(n - width + 1):
+            j = i + width - 1
+            best = None
+            for k in range(i, j):
+                candidate = cost[i][k] + cost[k+1][j] + dims[i]*dims[k+1]*dims[j+1]
+                if best is None or candidate < best:
+                    best = candidate
+                    split[i][j] = k
+            cost[i][j] = best
+    tokens = []
+    stack = [(0, n-1)]
+    while stack:
+        part = stack.pop()
+        if isinstance(part, str):
+            tokens.append(part)
+        else:
+            i, j = part
+            if i == j:
+                tokens.append(f"A{i+1}")
+            else:
+                k = split[i][j]
+                stack.extend([")", (k+1,j), " × ", (i,k), "("])
+    return cost[0][n-1], "".join(tokens)
