@@ -10,7 +10,7 @@ def activity_selection(activities):
     generators. Intervals are treated as half-open at their finish time.
     """
     activities = list(activities)
-    if any(start >= finish for start, finish in activities):
+    if any(not start < finish for start, finish in activities):
         raise ValueError("invalid interval")
 
     selected = []
@@ -61,7 +61,7 @@ def merge_intervals(intervals):
             start, end = interval
         except (TypeError, ValueError) as exc:
             raise ValueError("each interval must contain exactly two values") from exc
-        if start > end:
+        if not start <= end:
             raise ValueError("interval start cannot exceed its end")
         normalized.append((start, end))
 
