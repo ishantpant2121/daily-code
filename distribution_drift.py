@@ -95,3 +95,27 @@ def categorical_js_divergence(reference, observed):
         if q:
             terms.append(q*math.log2(q/middle)/2)
     return min(1.0,max(0.0,math.fsum(terms)))
+
+
+def fixed_histogram(values, boundaries):
+    """Count finite observations in bins split by strictly increasing cut points.
+
+    Bins are (-inf,c0), [c0,c1), ..., [last,inf); the last bin is unbounded.
+    """
+    from bisect import bisect_right
+    edges=list(boundaries)
+    converted=[]
+    for edge in edges:
+        if isinstance(edge,bool) or not isinstance(edge,Real):
+            raise ValueError("boundaries must be finite real numbers")
+        try:
+            edge=float(edge)
+        except OverflowError:
+            raise ValueError("boundaries must be finite real numbers") from None
+        if not isfinite(edge) or (converted and edge<=converted[-1]):
+            raise ValueError("boundaries must be strictly increasing finite numbers")
+        converted.append(edge)
+    counts=[0]*(len(converted)+1)
+    for value in _sample(values):
+        counts[bisect_right(converted,value)]+=1
+    return counts
