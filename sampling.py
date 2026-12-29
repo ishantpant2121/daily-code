@@ -26,3 +26,13 @@ def reservoir_sample(values, size, *, random_state=None):
             if slot < size:
                 result[slot] = value
     return result
+
+
+def bootstrap_indices(population_size, sample_size=None, *, random_state=None):
+    """Draw indices with replacement; defaults to the original population size."""
+    population_size = _size(population_size,"population_size")
+    sample_size = population_size if sample_size is None else _size(sample_size)
+    if sample_size and not population_size:
+        raise ValueError("cannot draw from an empty population")
+    rng = random.Random(random_state)
+    return [rng.randrange(population_size) for _ in range(sample_size)]
