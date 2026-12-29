@@ -96,3 +96,17 @@ def join_rows(left, right, *, on, how="inner"):
         for position,row in enumerate(right_rows):
             if position not in matched:
                 yield None,row
+
+
+def contingency_counts(records, *, row_field, column_field):
+    """Return row labels, column labels and a dense count matrix in encounter order."""
+    row_fields=_fields(row_field)
+    column_fields=_fields(column_field)
+    rows,columns={},{}
+    counts={}
+    for record in records:
+        r,c=_key(record,row_fields),_key(record,column_fields)
+        rows.setdefault(r,len(rows))
+        columns.setdefault(c,len(columns))
+        counts[r,c]=counts.get((r,c),0)+1
+    return list(rows),list(columns),[[counts.get((r,c),0) for c in columns] for r in rows]
