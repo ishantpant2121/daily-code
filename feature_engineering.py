@@ -71,3 +71,17 @@ def bin_numeric(values, cut_points):
     if any(a >= b for a,b in zip(cuts,cuts[1:])):
         raise ValueError("cut points must be strictly increasing")
     return [bisect_right(cuts, _finite(v)) for v in values]
+
+
+def missing_indicators(rows):
+    """Mark None and floating NaN as missing without treating zero as missing."""
+    result = []
+    width = None
+    for row in rows:
+        row = list(row)
+        if width is None:
+            width = len(row)
+        if len(row) != width:
+            raise ValueError("rows must have equal width")
+        result.append([int(v is None or (isinstance(v,float) and math.isnan(v))) for v in row])
+    return result
