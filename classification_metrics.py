@@ -970,3 +970,74 @@ def multiclass_average_precision_score(
     return math.fsum(
         score * support for score, support in zip(scores, supports)
     ) / sum(supports)
+
+
+def minimum_cost_threshold(y_true,y_probability,*,false_positive_cost=1,
+                           false_negative_cost=1,positive_label=1):
+    """Return threshold, weighted error cost and confusion errors on validation data.
+
+    Predict positive for probability >= threshold; ties prefer higher thresholds.
+    The all-negative rule uses infinity.
+    """
+    from fractions import Fraction
+    costs=[]
+    for value in (false_positive_cost,false_negative_cost):
+        if isinstance(value,bool) or not isinstance(value,Real) or value<0:
+            raise ValueError("costs must be finite nonnegative real values")
+        try:
+            value=float(value)
+        except OverflowError:
+            raise ValueError("invalid cost") from None
+        if not math.isfinite(value):
+            raise ValueError("invalid cost")
+        costs.append(Fraction(value))
+    fp_cost,fn_cost=costs
+    pairs=sorted(_binary_probability_pairs(y_true,y_probability,positive_label),
+                 key=lambda x:x[1],reverse=True)
+    fp=0
+    fn=sum(label for label,_ in pairs)
+    threshold=math.inf
+    best=fn*fn_cost
+    best_fp,best_fn=fp,fn
+    i=0
+    while i<len(pairs):
+        score=pairs[i][1]
+        while i<len(pairs) and pairs[i][1]==score:
+            if pairs[i][0]:
+                fn-=1
+            else:
+                fp+=1
+            i+=1
+        cost=fp*fp_cost+fn*fn_cost
+        if cost<best:
+            threshold,best,best_fp,best_fn=score,cost,fp,fn
+    try:
+        return {"threshold":threshold,"cost":float(best),"false_positives":best_fp,"false_negatives":best_fn}
+    except OverflowError:
+        raise ValueError("minimum cost exceeds finite range") from None
+
+
+def brier_skill_score(y_true,y_probability,*,reference_probability=None,positive_label=1):
+    """Return 1 - model Brier loss / reference Brier loss.
+
+    The default baseline is the empirical positive prevalence; a caller may
+    supply a constant reference probability fitted on earlier data.
+    """
+    pairs=_binary_probability_pairs(y_true,y_probability,positive_label)
+    if reference_probability is None:
+        reference=sum(label for label,_ in pairs)/len(pairs)
+    else:
+        if (isinstance(reference_probability,bool) or not isinstance(reference_probability,Real)
+                or not 0<=reference_probability<=1):
+            raise ValueError("reference probability must be in [0,1]")
+        reference=float(reference_probability)
+    from fractions import Fraction
+    # Exact arithmetic avoids a spurious zero from squaring tiny probabilities.
+    baseline=sum((Fraction(label)-Fraction(reference))**2 for label,_ in pairs)
+    if not baseline:
+        raise ValueError("reference forecast has zero Brier loss")
+    error=sum((Fraction(label)-Fraction(probability))**2 for label,probability in pairs)
+    try:
+        return float(1-error/baseline)
+    except OverflowError:
+        raise ValueError("skill score exceeds finite range") from None

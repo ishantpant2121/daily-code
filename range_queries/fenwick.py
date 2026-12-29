@@ -43,3 +43,38 @@ class FenwickTree:
         if type(left) is not int or type(right) is not int or not 0 <= left <= right <= self.size:
             raise IndexError((left, right))
         return self.prefix(right) - self.prefix(left)
+
+
+class FrequencyFenwick:
+    """Maintain integer frequencies and select zero-based ranks in O(log n)."""
+
+    def __init__(self,frequencies):
+        self._counts=list(frequencies)
+        if any(type(x) is not int or x<0 for x in self._counts):
+            raise ValueError("frequencies must be nonnegative integers")
+        self._tree=FenwickTree.from_values(self._counts)
+        self._total=sum(self._counts)
+
+    def add(self,index,delta):
+        if type(index) is not int or not 0<=index<len(self._counts):
+            raise IndexError(index)
+        if type(delta) is not int or self._counts[index]+delta<0:
+            raise ValueError("frequency cannot become negative")
+        self._counts[index]+=delta
+        self._total+=delta
+        self._tree.add(index,delta)
+
+    def select(self,rank):
+        """Return the index containing the given zero-based cumulative rank."""
+        if type(rank) is not int or not 0<=rank<self._total:
+            raise IndexError(rank)
+        size=len(self._counts)
+        index=0
+        step=1<<(size.bit_length()-1)
+        while step:
+            candidate=index+step
+            if candidate<=size and self._tree.tree[candidate]<=rank:
+                rank-=self._tree.tree[candidate]
+                index=candidate
+            step>>=1
+        return index

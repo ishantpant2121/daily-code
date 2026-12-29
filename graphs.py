@@ -578,3 +578,124 @@ def shortest_path_counts(graph, start):
             if distances[neighbor] == next_distance:
                 ways[neighbor] += ways[node]
     return {node: (distance, ways[node]) for node, distance in distances.items()}
+
+
+def undirected_cuts(nodes, edges):
+    """Return (bridge edges, articulation nodes) using iterative low-link DFS.
+
+    Undirected edges are distinct instances, so parallel edges prevent bridges.
+    Neighbor-only vertices and self-loops are supported.
+    """
+    names=dict.fromkeys(nodes)
+    edges=[tuple(edge) for edge in edges]
+    for a,b in edges:
+        names.setdefault(a,None)
+        names.setdefault(b,None)
+    names=list(names)
+    ids={name:i for i,name in enumerate(names)}
+    adj=[[] for _ in names]
+    for eid,(a,b) in enumerate(edges):
+        u,v=ids[a],ids[b]
+        adj[u].append((v,eid))
+        adj[v].append((u,eid))
+    discovered=[-1]*len(names)
+    low=[-1]*len(names)
+    parent=[-1]*len(names)
+    parent_edge=[-1]*len(names)
+    children=[0]*len(names)
+    clock=0
+    bridges=set()
+    cuts=set()
+    for root in range(len(names)):
+        if discovered[root]>=0:
+            continue
+        discovered[root]=low[root]=clock
+        clock+=1
+        stack=[(root,iter(adj[root]))]
+        while stack:
+            u,neighbors=stack[-1]
+            entry=next(neighbors,None)
+            if entry is None:
+                stack.pop()
+                p=parent[u]
+                if p<0:
+                    if children[u]>1:
+                        cuts.add(u)
+                else:
+                    low[p]=min(low[p],low[u])
+                    if low[u]>discovered[p]:
+                        bridges.add(parent_edge[u])
+                    if parent[p]>=0 and low[u]>=discovered[p]:
+                        cuts.add(p)
+                continue
+            v,eid=entry
+            if eid==parent_edge[u]:
+                continue
+            if discovered[v]<0:
+                parent[v]=u
+                parent_edge[v]=eid
+                children[u]+=1
+                discovered[v]=low[v]=clock
+                clock+=1
+                stack.append((v,iter(adj[v])))
+            else:
+                low[u]=min(low[u],discovered[v])
+    return [e for i,e in enumerate(edges) if i in bridges],[name for i,name in enumerate(names) if i in cuts]
+
+
+def eulerian_trail(edges):
+    """Return a path using each undirected edge exactly once, or None if impossible.
+
+    Parallel edges and self-loops are legitimate distinct edges. No edges returns [].
+    """
+    adjacency={}
+    total=0
+    for eid,(a,b) in enumerate(edges):
+        adjacency.setdefault(a,[]).append((b,eid))
+        adjacency.setdefault(b,[]).append((a,eid))
+        total+=1
+    if not total:
+        return []
+    odd=[node for node,neighbors in adjacency.items() if len(neighbors)%2]
+    if len(odd) not in (0,2):
+        return None
+    start=odd[0] if odd else next(iter(adjacency))
+    used=set()
+    path=[]
+    stack=[start]
+    while stack:
+        node=stack[-1]
+        neighbors=adjacency[node]
+        while neighbors and neighbors[-1][1] in used:
+            neighbors.pop()
+        if neighbors:
+            next_node,eid=neighbors.pop()
+            used.add(eid)
+            stack.append(next_node)
+        else:
+            path.append(stack.pop())
+    return path[::-1] if len(used)==total else None
+
+
+def dag_longest_path(graph,start,goal):
+    """Return maximum-weight directed DAG path (cost,path) or None if unreachable."""
+    adjacency={node:[(v,_validated_weight(w,allow_negative=True)) for v,w in edges]
+               for node,edges in graph.items()}
+    adjacency.setdefault(start,[])
+    order=topological_sort({u:[v for v,_ in edges] for u,edges in adjacency.items()})
+    costs={start:0.0}
+    predecessor={}
+    for u in order:
+        if u not in costs:
+            continue
+        for v,w in adjacency.get(u,()):
+            candidate=_add_finite_cost(costs[u],w,"DAG longest path")
+            if v not in costs or candidate>costs[v]:
+                costs[v]=candidate
+                predecessor[v]=u
+    if goal not in costs:
+        return None
+    path=[goal]
+    while path[-1]!=start:
+        path.append(predecessor[path[-1]])
+    return costs[goal],path[::-1]

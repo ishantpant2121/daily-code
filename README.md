@@ -478,3 +478,8 @@ composite keys, and comparisons. See the
 See [Algorithm workflows](docs/algorithm_workflows.md) for the graph traversal,
 dynamic programming, string matching, range queries, robust statistics, and
 ranking metrics APIs, including a runnable workload scheduling example.
+
+### Data monitoring and time-series reference
+
+See [Data monitoring and analytics toolkit](docs/data_monitoring.md) for drift,
+time-series baselines, tabular processing, ranking metrics and a runnable example.
