@@ -79,3 +79,19 @@ def categorical_total_variation(reference, observed):
     a,b=_category_counts(reference),_category_counts(observed)
     n,m=sum(a.values()),sum(b.values())
     return sum(abs(a[k]*m-b[k]*n) for k in a.keys()|b.keys())/(2*n*m)
+
+
+def categorical_js_divergence(reference, observed):
+    """Base-2 Jensen-Shannon divergence of empirical categories, in [0,1]."""
+    import math
+    a,b=_category_counts(reference),_category_counts(observed)
+    n,m=sum(a.values()),sum(b.values())
+    terms=[]
+    for key in a.keys()|b.keys():
+        p,q=a[key]/n,b[key]/m
+        middle=(p+q)/2
+        if p:
+            terms.append(p*math.log2(p/middle)/2)
+        if q:
+            terms.append(q*math.log2(q/middle)/2)
+    return min(1.0,max(0.0,math.fsum(terms)))
