@@ -337,3 +337,31 @@ def mean_absolute_percentage_error(y_true: Iterable[Real], y_pred: Iterable[Real
             raise ValueError("percentage error exceeds finite floating-point range")
         ratios.append(ratio)
     return _stable_mean(ratios,"mean percentage error exceeds finite floating-point range")
+
+
+def weighted_mean_absolute_error(y_true,y_pred,weights):
+    """Return weighted MAE for nonnegative finite weights with positive total."""
+    from fractions import Fraction
+    actual,predicted=_paired_values(y_true,y_pred)
+    weights=list(weights)
+    if len(weights)!=len(actual):
+        raise ValueError("weights and targets must have equal lengths")
+    exact=[]
+    for weight in weights:
+        if isinstance(weight,bool) or not isinstance(weight,Real) or weight<0:
+            raise ValueError("weights must be finite nonnegative real numbers")
+        try:
+            numeric=float(weight)
+        except OverflowError:
+            raise ValueError("weights must be finite nonnegative real numbers") from None
+        if not math.isfinite(numeric):
+            raise ValueError("weights must be finite nonnegative real numbers")
+        exact.append(Fraction(numeric))
+    denominator=sum(exact)
+    if not denominator:
+        raise ValueError("total weight must be positive")
+    numerator=sum(w*abs(Fraction(a)-Fraction(p)) for a,p,w in zip(actual,predicted,exact))
+    try:
+        return float(numerator/denominator)
+    except OverflowError:
+        raise ValueError("weighted error exceeds finite range") from None
