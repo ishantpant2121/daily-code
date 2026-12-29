@@ -85,3 +85,25 @@ def missing_indicators(rows):
             raise ValueError("rows must have equal width")
         result.append([int(v is None or (isinstance(v,float) and math.isnan(v))) for v in row])
     return result
+
+
+def normalize_rows(rows, *, norm="l2"):
+    """Scale nonzero rows to unit norm without overflowing on large values."""
+    if norm not in ("l1","l2"):
+        raise ValueError("norm must be l1 or l2")
+    result = []
+    width = None
+    for row in rows:
+        row = [_finite(v) for v in row]
+        if width is None:
+            width = len(row)
+        if len(row) != width:
+            raise ValueError("rows must have equal width")
+        scale = max(map(abs,row),default=0)
+        if not scale:
+            result.append(row)
+            continue
+        scaled = [v / scale for v in row]
+        denom = math.fsum(map(abs,scaled)) if norm == "l1" else math.sqrt(math.fsum(v*v for v in scaled))
+        result.append([v / denom for v in scaled])
+    return result
