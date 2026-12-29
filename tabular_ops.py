@@ -1,0 +1,70 @@
+"""Small dependency-free tabular transformations for mapping records."""
+from collections.abc import Mapping
+from fractions import Fraction
+from numbers import Real
+import math
+
+
+def _fields(fields):
+    if isinstance(fields,str):
+        fields=(fields,)
+    else:
+        fields=tuple(fields)
+    if not fields or any(not isinstance(f,str) or not f for f in fields) or len(set(fields))!=len(fields):
+        raise ValueError("key fields must be distinct nonempty strings")
+    return fields
+
+
+def _key(row, fields):
+    if not isinstance(row,Mapping):
+        raise ValueError("records must be mappings")
+    try:
+        result=tuple(row[field] for field in fields)
+    except KeyError:
+        raise ValueError("record missing key field") from None
+    try:
+        hash(result)
+    except TypeError:
+        raise ValueError("key values must be hashable") from None
+    if any(value!=value for value in result):
+        raise ValueError("key values must be reflexive")
+    return result
+
+
+def _number(row, field):
+    try:
+        value=row[field]
+    except KeyError:
+        raise ValueError("record missing numeric field") from None
+    if isinstance(value,bool) or not isinstance(value,Real):
+        raise ValueError("numeric field must be finite real")
+    try:
+        value=float(value)
+    except OverflowError:
+        raise ValueError("numeric field must be finite real") from None
+    if not math.isfinite(value):
+        raise ValueError("numeric field must be finite real")
+    return value
+
+
+def group_numeric_summary(records, *, by, value):
+    """Return per-key count, sum, mean, minimum and maximum in encounter order."""
+    fields=_fields(by)
+    groups={}
+    for row in records:
+        key=_key(row,fields)
+        number=_number(row,value)
+        if key not in groups:
+            groups[key]=[0,Fraction(0),number,number]
+        group=groups[key]
+        group[0]+=1
+        group[1]+=Fraction(number)
+        group[2]=min(group[2],number)
+        group[3]=max(group[3],number)
+    result={}
+    for key,(count,total,low,high) in groups.items():
+        try:
+            result[key]={"count":count,"sum":float(total),"mean":float(total/count),"min":low,"max":high}
+        except OverflowError:
+            raise ValueError("group sum exceeds finite float range") from None
+    return result
