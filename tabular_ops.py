@@ -170,3 +170,23 @@ def grouped_rolling_mean(records, *, by, value, width, min_periods=None):
         groups[key][1]=total
         result.append(float(total/len(window)) if len(window)>=minimum else None)
     return result
+
+
+def grouped_top_k(records, *, by, score, k):
+    """Return top k finite-score records per group; earlier rows win ties."""
+    from heapq import heappush,heapreplace
+    if type(k) is not int or k<1:
+        raise ValueError("k must be a positive integer")
+    fields=_fields(by)
+    groups={}
+    for i,row in enumerate(records):
+        key=_key(row,fields)
+        number=_number(row,score)
+        heap=groups.setdefault(key,[])
+        entry=(number,-i,row)
+        if len(heap)<k:
+            heappush(heap,entry)
+        elif entry[:2]>heap[0][:2]:
+            heapreplace(heap,entry)
+    return {key:[entry[2] for entry in sorted(heap,key=lambda x:x[:2],reverse=True)]
+            for key,heap in groups.items()}
