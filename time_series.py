@@ -36,3 +36,15 @@ def lagged_samples(values, *, lags, horizon=1):
         features.append(data[end-lags:end])
         targets.append(data[end+horizon-1])
     return features,targets
+
+
+def seasonal_naive_forecast(history, steps, *, period=1):
+    """Repeat the final complete seasonal cycle for the requested future steps."""
+    _positive_integer(period,"period")
+    if type(steps) is not int or steps<0:
+        raise ValueError("steps must be a nonnegative integer")
+    values=_finite_series(history)
+    if len(values)<period:
+        raise ValueError("history must contain a complete seasonal cycle")
+    cycle=values[-period:]
+    return [cycle[i%period] for i in range(steps)]
