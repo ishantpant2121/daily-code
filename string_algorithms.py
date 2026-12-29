@@ -199,3 +199,22 @@ class AhoCorasick:
             for pattern in self._outputs[node]:
                 result[pattern].append(index - len(pattern) + 1)
         return result
+
+
+def longest_common_substring(first,second):
+    """Return a longest common contiguous substring; earliest first-string tie wins."""
+    if not isinstance(first,str) or not isinstance(second,str):
+        raise TypeError("both inputs must be strings")
+    previous=[0]*(len(second)+1)
+    best_length=best_start=0
+    for i,a in enumerate(first,1):
+        current=[0]*(len(second)+1)
+        for j,b in enumerate(second,1):
+            if a==b:
+                length=previous[j-1]+1
+                current[j]=length
+                start=i-length
+                if length>best_length or (length==best_length and start<best_start):
+                    best_length,best_start=length,start
+        previous=current
+    return first[best_start:best_start+best_length]
