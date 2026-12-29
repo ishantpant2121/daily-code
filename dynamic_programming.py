@@ -324,3 +324,27 @@ def maximum_subarray_product(values):
         low,high = min(value,low*value,high*value),max(value,low*value,high*value)
         best = max(best,high)
     return best
+
+
+def grid_path_count(blocked):
+    """Count top-left to bottom-right paths moving only down and right."""
+    rows = iter(blocked)
+    first = next(rows,None)
+    if first is None:
+        return 0
+    from itertools import chain
+    first = list(first)
+    width = len(first)
+    ways = [0]*width
+    if width:
+        ways[0] = 1
+    for row in chain([first],rows):
+        row = list(row)
+        if len(row) != width or any(type(cell) is not bool for cell in row):
+            raise ValueError("grid must have equal-width boolean rows")
+        for col, obstacle in enumerate(row):
+            if obstacle:
+                ways[col] = 0
+            elif col:
+                ways[col] += ways[col-1]
+    return ways[-1] if width else 0
