@@ -128,3 +128,21 @@ def grouped_permutation_indices(groups, *, random_state=None):
         for original,replacement in zip(indices,shuffled):
             result[original] = replacement
     return result
+
+
+def balanced_sample_indices(labels, per_class, *, replacement=False, random_state=None):
+    """Draw exactly per_class indices for every observed class."""
+    per_class = _size(per_class,"per_class")
+    if type(replacement) is not bool:
+        raise ValueError("replacement must be a boolean")
+    groups = defaultdict(list)
+    for index,label in enumerate(labels):
+        groups[label].append(index)
+    rng = random.Random(random_state)
+    result = []
+    for indices in groups.values():
+        if not replacement and per_class > len(indices):
+            raise ValueError("class has too few observations")
+        result.extend(rng.choices(indices,k=per_class) if replacement else rng.sample(indices,per_class))
+    rng.shuffle(result)
+    return result
