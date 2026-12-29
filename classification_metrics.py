@@ -1015,3 +1015,29 @@ def minimum_cost_threshold(y_true,y_probability,*,false_positive_cost=1,
         return {"threshold":threshold,"cost":float(best),"false_positives":best_fp,"false_negatives":best_fn}
     except OverflowError:
         raise ValueError("minimum cost exceeds finite range") from None
+
+
+def brier_skill_score(y_true,y_probability,*,reference_probability=None,positive_label=1):
+    """Return 1 - model Brier loss / reference Brier loss.
+
+    The default baseline is the empirical positive prevalence; a caller may
+    supply a constant reference probability fitted on earlier data.
+    """
+    pairs=_binary_probability_pairs(y_true,y_probability,positive_label)
+    if reference_probability is None:
+        reference=sum(label for label,_ in pairs)/len(pairs)
+    else:
+        if (isinstance(reference_probability,bool) or not isinstance(reference_probability,Real)
+                or not 0<=reference_probability<=1):
+            raise ValueError("reference probability must be in [0,1]")
+        reference=float(reference_probability)
+    from fractions import Fraction
+    # Exact arithmetic avoids a spurious zero from squaring tiny probabilities.
+    baseline=sum((Fraction(label)-Fraction(reference))**2 for label,_ in pairs)
+    if not baseline:
+        raise ValueError("reference forecast has zero Brier loss")
+    error=sum((Fraction(label)-Fraction(probability))**2 for label,probability in pairs)
+    try:
+        return float(1-error/baseline)
+    except OverflowError:
+        raise ValueError("skill score exceeds finite range") from None
