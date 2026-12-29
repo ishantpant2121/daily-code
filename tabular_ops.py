@@ -110,3 +110,19 @@ def contingency_counts(records, *, row_field, column_field):
         columns.setdefault(c,len(columns))
         counts[r,c]=counts.get((r,c),0)+1
     return list(rows),list(columns),[[counts.get((r,c),0) for c in columns] for r in rows]
+
+
+def deduplicate_rows(records, *, by, keep="first"):
+    """Return one record per key, preserving the order of retained occurrences."""
+    if keep not in ("first","last"):
+        raise ValueError("keep must be first or last")
+    fields=_fields(by)
+    retained={}
+    for row in records:
+        key=_key(row,fields)
+        if key in retained:
+            if keep=="first":
+                continue
+            del retained[key]
+        retained[key]=row
+    return list(retained.values())
