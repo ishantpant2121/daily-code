@@ -112,3 +112,19 @@ def moving_block_bootstrap_indices(population_size, block_size, *, sample_size=N
         start = rng.randrange(population_size-block_size+1)
         result.extend(range(start,start+min(block_size,sample_size-len(result))))
     return result
+
+
+def grouped_permutation_indices(groups, *, random_state=None):
+    """Return a permutation that preserves membership in each exchangeability group."""
+    buckets = defaultdict(list)
+    groups = list(groups)
+    for index,group in enumerate(groups):
+        buckets[group].append(index)
+    rng = random.Random(random_state)
+    result = list(range(len(groups)))
+    for indices in buckets.values():
+        shuffled = indices.copy()
+        rng.shuffle(shuffled)
+        for original,replacement in zip(indices,shuffled):
+            result[original] = replacement
+    return result
