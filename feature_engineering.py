@@ -38,3 +38,28 @@ class OrderedCategoryEncoder:
 
     def transform(self, values):
         return [self.indices_.get(v, self.unknown_value) for v in values]
+
+
+def _finite(value):
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError("expected finite real number")
+    try:
+        number = float(value)
+    except (OverflowError, ValueError, TypeError):
+        raise ValueError("expected finite real number") from None
+    if not math.isfinite(number):
+        raise ValueError("expected finite real number")
+    return number
+
+
+def cyclic_encode(values, period, *, origin=0):
+    """Return sine and cosine coordinates for a periodic feature."""
+    period, origin = _finite(period), _finite(origin)
+    if period <= 0:
+        raise ValueError("period must be positive")
+    result = []
+    for value in values:
+        phase = ((_finite(value) % period - origin % period) % period) / period
+        angle = math.tau * phase
+        result.append((math.sin(angle), math.cos(angle)))
+    return result
