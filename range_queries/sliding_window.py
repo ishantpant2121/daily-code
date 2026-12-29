@@ -75,3 +75,25 @@ def count_subarrays_with_sum(values, target):
         total += frequencies[prefix-target]
         frequencies[prefix] += 1
     return total
+
+
+def count_subarrays_at_most_distinct(values, limit):
+    """Count nonempty contiguous subarrays containing at most limit distinct values."""
+    from collections import deque, Counter
+    if type(limit) is not int or limit < 0:
+        raise ValueError("limit must be a nonnegative integer")
+    if not limit:
+        return 0
+    window = deque()
+    counts = Counter()
+    total = 0
+    for value in values:
+        window.append(value)
+        counts[value] += 1
+        while len(counts) > limit:
+            first = window.popleft()
+            counts[first] -= 1
+            if not counts[first]:
+                del counts[first]
+        total += len(window)
+    return total
