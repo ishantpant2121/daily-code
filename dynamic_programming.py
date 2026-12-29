@@ -306,3 +306,21 @@ def matrix_chain_order(dimensions):
                 k = split[i][j]
                 stack.extend([")", (k+1,j), " × ", (i,k), "("])
     return cost[0][n-1], "".join(tokens)
+
+
+def maximum_subarray_product(values):
+    """Return the maximum nonempty contiguous product using constant extra space."""
+    iterator = iter(values)
+    try:
+        value = next(iterator)
+    except StopIteration:
+        raise ValueError("values must not be empty") from None
+    if type(value) is not int:
+        raise ValueError("values must be integers")
+    low = high = best = value
+    for value in iterator:
+        if type(value) is not int:
+            raise ValueError("values must be integers")
+        low,high = min(value,low*value,high*value),max(value,low*value,high*value)
+        best = max(best,high)
+    return best
