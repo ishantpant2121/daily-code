@@ -126,3 +126,25 @@ def rotate_clockwise(matrix: Sequence[Sequence[T]]) -> list[list[T]]:
         [matrix[row][column] for row in range(rows - 1, -1, -1)]
         for column in range(columns)
     ]
+
+
+def largest_true_rectangle(matrix):
+    """Return maximum area of an axis-aligned all-True rectangle in O(rows*cols)."""
+    heights = None
+    best = 0
+    for row in matrix:
+        row = list(row)
+        if heights is None:
+            heights = [0]*len(row)
+        if len(row) != len(heights) or any(type(v) is not bool for v in row):
+            raise ValueError("matrix must have equal-width boolean rows")
+        heights = [height+1 if cell else 0 for cell,height in zip(row,heights)]
+        stack = []
+        for index,height in enumerate(heights+[0]):
+            start = index
+            while stack and stack[-1][1] > height:
+                start,previous = stack.pop()
+                best = max(best,previous*(index-start))
+            if not stack or stack[-1][1] < height:
+                stack.append((start,height))
+    return best
