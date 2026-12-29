@@ -144,3 +144,29 @@ def grouped_lag(records, *, by, value, lag=1, default=None):
         result.append(history[0] if len(history)==lag else default)
         history.append(row[value])
     return result
+
+
+def grouped_rolling_mean(records, *, by, value, width, min_periods=None):
+    """Causal per-group rolling mean including the current row."""
+    from collections import deque
+    if type(width) is not int or width<1:
+        raise ValueError("width must be a positive integer")
+    minimum=width if min_periods is None else min_periods
+    if type(minimum) is not int or not 1<=minimum<=width:
+        raise ValueError("min_periods must be within the window")
+    fields=_fields(by)
+    groups={}
+    result=[]
+    for row in records:
+        key=_key(row,fields)
+        number=Fraction(_number(row,value))
+        if key not in groups:
+            groups[key]=[deque(),Fraction(0)]
+        window,total=groups[key]
+        window.append(number)
+        total+=number
+        if len(window)>width:
+            total-=window.popleft()
+        groups[key][1]=total
+        result.append(float(total/len(window)) if len(window)>=minimum else None)
+    return result
