@@ -483,3 +483,15 @@ ranking metrics APIs, including a runnable workload scheduling example.
 
 See [Data monitoring and analytics toolkit](docs/data_monitoring.md) for drift,
 time-series baselines, tabular processing, ranking metrics and a runnable example.
+
+
+### Feature engineering and sampling
+
+Run `python -m examples.feature_sampling_demo` from the checkout for a reproducible
+stratified holdout and training-only transformations. `feature_engineering` includes
+frequency and ordinal encoders, cyclic features, interval bins, missing indicators,
+row normalization, categorical interactions and quantile clipping.
+`sampling` offers reservoir, bootstrap, stratified, systematic, weighted,
+moving-block, grouped-permutation and balanced sampling. Seeded examples use
+local random generators and do not alter global random state. Fit encoders
+and clippers only on training data; keep the holdout isolated.

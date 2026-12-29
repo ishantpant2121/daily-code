@@ -59,3 +59,41 @@ def shortest_subarray_at_least(values, target):
             candidates.pop()
         candidates.append((index,prefix))
     return best
+
+
+def count_subarrays_with_sum(values, target):
+    """Count nonempty contiguous integer subarrays with a given sum in O(n) time."""
+    from collections import defaultdict
+    if type(target) is not int:
+        raise ValueError("target must be an integer")
+    frequencies = defaultdict(int,{0:1})
+    prefix = total = 0
+    for value in values:
+        if type(value) is not int:
+            raise ValueError("values must be integers")
+        prefix += value
+        total += frequencies[prefix-target]
+        frequencies[prefix] += 1
+    return total
+
+
+def count_subarrays_at_most_distinct(values, limit):
+    """Count nonempty contiguous subarrays containing at most limit distinct values."""
+    from collections import deque, Counter
+    if type(limit) is not int or limit < 0:
+        raise ValueError("limit must be a nonnegative integer")
+    if not limit:
+        return 0
+    window = deque()
+    counts = Counter()
+    total = 0
+    for value in values:
+        window.append(value)
+        counts[value] += 1
+        while len(counts) > limit:
+            first = window.popleft()
+            counts[first] -= 1
+            if not counts[first]:
+                del counts[first]
+        total += len(window)
+    return total

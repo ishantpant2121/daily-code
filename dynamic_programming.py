@@ -306,3 +306,45 @@ def matrix_chain_order(dimensions):
                 k = split[i][j]
                 stack.extend([")", (k+1,j), " × ", (i,k), "("])
     return cost[0][n-1], "".join(tokens)
+
+
+def maximum_subarray_product(values):
+    """Return the maximum nonempty contiguous product using constant extra space."""
+    iterator = iter(values)
+    try:
+        value = next(iterator)
+    except StopIteration:
+        raise ValueError("values must not be empty") from None
+    if type(value) is not int:
+        raise ValueError("values must be integers")
+    low = high = best = value
+    for value in iterator:
+        if type(value) is not int:
+            raise ValueError("values must be integers")
+        low,high = min(value,low*value,high*value),max(value,low*value,high*value)
+        best = max(best,high)
+    return best
+
+
+def grid_path_count(blocked):
+    """Count top-left to bottom-right paths moving only down and right."""
+    rows = iter(blocked)
+    first = next(rows,None)
+    if first is None:
+        return 0
+    from itertools import chain
+    first = list(first)
+    width = len(first)
+    ways = [0]*width
+    if width:
+        ways[0] = 1
+    for row in chain([first],rows):
+        row = list(row)
+        if len(row) != width or any(type(cell) is not bool for cell in row):
+            raise ValueError("grid must have equal-width boolean rows")
+        for col, obstacle in enumerate(row):
+            if obstacle:
+                ways[col] = 0
+            elif col:
+                ways[col] += ways[col-1]
+    return ways[-1] if width else 0
