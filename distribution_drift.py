@@ -144,3 +144,21 @@ def population_stability_index(reference, observed, boundaries, *, pseudocount=0
         log_ratio=math.log(x+alpha)-math.log(den_a)-math.log(y+alpha)+math.log(den_b)
         terms.append((px-py)*log_ratio)
     return max(0.0,math.fsum(terms))
+
+
+def quantile_shifts(reference, observed, quantiles=(0.1,0.5,0.9)):
+    """Return observed-minus-reference empirical linear quantiles."""
+    from statistics_utils import quantile
+    a,b=_sample(reference),_sample(observed)
+    result={}
+    for value in quantiles:
+        if isinstance(value,bool) or not isinstance(value,Real) or not 0<=value<=1:
+            raise ValueError("quantiles must be between zero and one")
+        q=float(value)
+        delta=quantile(b,q)-quantile(a,q)
+        if not isfinite(delta):
+            raise ValueError("quantile shift exceeds finite floating-point range")
+        result[q]=delta
+    if not result:
+        raise ValueError("at least one quantile is required")
+    return result
