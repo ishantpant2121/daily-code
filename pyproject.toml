@@ -63,6 +63,7 @@ py-modules = [
     "statistics_utils",
     "string_algorithms",
     "trees",
+    "time_series",
     "union_find",
 ]
 

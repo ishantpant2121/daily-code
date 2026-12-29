@@ -1,0 +1,38 @@
+"""Dependency-free time-series preparation and forecasting helpers."""
+import math
+from numbers import Real
+
+
+def _finite_series(values):
+    result=[]
+    for value in values:
+        if isinstance(value,bool) or not isinstance(value,Real):
+            raise ValueError("series must contain finite real numbers")
+        try:
+            number=float(value)
+        except OverflowError:
+            raise ValueError("series must contain finite real numbers") from None
+        if not math.isfinite(number):
+            raise ValueError("series must contain finite real numbers")
+        result.append(number)
+    return result
+
+
+def _positive_integer(value,name):
+    if type(value) is not int or value<1:
+        raise ValueError(f"{name} must be a positive integer")
+
+
+def lagged_samples(values, *, lags, horizon=1):
+    """Return (feature windows, targets) with no future values in each window.
+
+    A horizon of one predicts the observation immediately after the input window.
+    """
+    _positive_integer(lags,"lags")
+    _positive_integer(horizon,"horizon")
+    data=_finite_series(values)
+    features,targets=[],[]
+    for end in range(lags,len(data)-horizon+1):
+        features.append(data[end-lags:end])
+        targets.append(data[end+horizon-1])
+    return features,targets
