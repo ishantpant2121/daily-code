@@ -48,3 +48,22 @@ def seasonal_naive_forecast(history, steps, *, period=1):
         raise ValueError("history must contain a complete seasonal cycle")
     cycle=values[-period:]
     return [cycle[i%period] for i in range(steps)]
+
+
+def rolling_mean(values, width):
+    """Compute means of complete windows with exact rational running totals."""
+    from collections import deque
+    from fractions import Fraction
+    _positive_integer(width,"width")
+    window=deque()
+    total=Fraction(0)
+    result=[]
+    for value in values:
+        number=Fraction(_finite_series([value])[0])
+        window.append(number)
+        total+=number
+        if len(window)>width:
+            total-=window.popleft()
+        if len(window)==width:
+            result.append(float(total/width))
+    return result
