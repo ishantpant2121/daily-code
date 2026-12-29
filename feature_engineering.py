@@ -123,3 +123,27 @@ def categorical_crosses(rows, columns):
         hash(crossed)
         result.append(crossed)
     return result
+
+
+class QuantileClipper:
+    """Fit training quantiles and clip later observations to them."""
+    def __init__(self, lower=.05, upper=.95):
+        self.lower, self.upper = _finite(lower), _finite(upper)
+        if not 0 <= self.lower <= self.upper <= 1:
+            raise ValueError("invalid quantile bounds")
+
+    def fit(self, values):
+        from statistics_utils import quantile
+        values = [_finite(v) for v in values]
+        self.bounds_ = (quantile(values,self.lower),quantile(values,self.upper))
+        return self
+
+    def transform(self, values):
+        if not hasattr(self,"bounds_"):
+            raise ValueError("clipper is not fitted")
+        lower,upper = self.bounds_
+        return [max(lower,min(upper,_finite(v))) for v in values]
+
+    def fit_transform(self, values):
+        values = list(values)
+        return self.fit(values).transform(values)
