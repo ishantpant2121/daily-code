@@ -68,3 +68,40 @@ def merge_sorted_iterables(iterables):
         except StopIteration:
             continue
         heappush(heap, (next_value, index, iterator))
+
+
+def smallest_covering_range(streams):
+    """Return narrowest inclusive range containing one item from each sorted stream.
+
+    Inputs are finite nondecreasing integer streams; ties choose smaller lower bound.
+    Return None for zero streams or any empty stream.
+    """
+    heap=[]
+    maximum=None
+    for index,stream in enumerate(streams):
+        iterator=iter(stream)
+        try:
+            value=next(iterator)
+        except StopIteration:
+            return None
+        if type(value) is not int:
+            raise ValueError("stream values must be integers")
+        heappush(heap,(value,index,iterator))
+        maximum=value if maximum is None else max(maximum,value)
+    if not heap:
+        return None
+    best=(heap[0][0],maximum)
+    while heap:
+        value,index,iterator=heappop(heap)
+        candidate=(value,maximum)
+        if (candidate[1]-candidate[0],candidate[0])<(best[1]-best[0],best[0]):
+            best=candidate
+        try:
+            next_value=next(iterator)
+        except StopIteration:
+            break
+        if type(next_value) is not int or next_value<value:
+            raise ValueError("stream values must be nondecreasing integers")
+        maximum=max(maximum,next_value)
+        heappush(heap,(next_value,index,iterator))
+    return best
