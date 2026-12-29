@@ -36,3 +36,25 @@ def bootstrap_indices(population_size, sample_size=None, *, random_state=None):
         raise ValueError("cannot draw from an empty population")
     rng = random.Random(random_state)
     return [rng.randrange(population_size) for _ in range(sample_size)]
+
+
+def stratified_sample_indices(labels, size, *, random_state=None):
+    """Sample without replacement using deterministic largest-remainder quotas."""
+    size = _size(size)
+    labels = list(labels)
+    if size > len(labels):
+        raise ValueError("sample exceeds population")
+    if not size:
+        return []
+    groups = defaultdict(list)
+    for index,label in enumerate(labels):
+        groups[label].append(index)
+    alloc = {label: divmod(size*len(indices),len(labels)) for label,indices in groups.items()}
+    remainder = size - sum(q for q,r in alloc.values())
+    winners = set(sorted(groups,key=lambda label: -alloc[label][1])[:remainder])
+    rng = random.Random(random_state)
+    result = []
+    for label,indices in groups.items():
+        result.extend(rng.sample(indices,alloc[label][0]+int(label in winners)))
+    rng.shuffle(result)
+    return result
