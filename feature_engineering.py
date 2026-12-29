@@ -63,3 +63,11 @@ def cyclic_encode(values, period, *, origin=0):
         angle = math.tau * phase
         result.append((math.sin(angle), math.cos(angle)))
     return result
+
+
+def bin_numeric(values, cut_points):
+    """Assign left-closed intervals; equality enters the upper bin."""
+    cuts = [_finite(v) for v in cut_points]
+    if any(a >= b for a,b in zip(cuts,cuts[1:])):
+        raise ValueError("cut points must be strictly increasing")
+    return [bisect_right(cuts, _finite(v)) for v in values]
