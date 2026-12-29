@@ -57,3 +57,25 @@ def wasserstein_distance(reference, observed):
         return float(area/denominator)
     except OverflowError:
         raise ValueError("distance exceeds finite floating-point range") from None
+
+
+def _category_counts(values):
+    from collections import Counter
+    counts=Counter()
+    for value in values:
+        if value != value:
+            raise ValueError("non-reflexive category labels are not supported")
+        try:
+            counts[value]+=1
+        except TypeError:
+            raise ValueError("categories must be hashable") from None
+    if not counts:
+        raise ValueError("samples must not be empty")
+    return counts
+
+
+def categorical_total_variation(reference, observed):
+    """Half the L1 distance of empirical categorical probabilities, in [0,1]."""
+    a,b=_category_counts(reference),_category_counts(observed)
+    n,m=sum(a.values()),sum(b.values())
+    return sum(abs(a[k]*m-b[k]*n) for k in a.keys()|b.keys())/(2*n*m)
