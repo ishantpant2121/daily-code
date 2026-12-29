@@ -58,3 +58,16 @@ def stratified_sample_indices(labels, size, *, random_state=None):
         result.extend(rng.sample(indices,alloc[label][0]+int(label in winners)))
     rng.shuffle(result)
     return result
+
+
+def systematic_sample_indices(population_size, size, *, random_state=None):
+    """Choose a systematic sample; every index has equal inclusion probability."""
+    population_size = _size(population_size,"population_size")
+    size = _size(size)
+    if size > population_size:
+        raise ValueError("sample exceeds population")
+    if not size:
+        return []
+    # Work in integer units of 1/size to avoid floating-point index rounding.
+    offset = random.Random(random_state).randrange(population_size)
+    return [(offset + index*population_size)//size for index in range(size)]
