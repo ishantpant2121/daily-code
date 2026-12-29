@@ -71,3 +71,29 @@ def systematic_sample_indices(population_size, size, *, random_state=None):
     # Work in integer units of 1/size to avoid floating-point index rounding.
     offset = random.Random(random_state).randrange(population_size)
     return [(offset + index*population_size)//size for index in range(size)]
+
+
+def weighted_sample_indices(weights, size, *, random_state=None):
+    """Draw successively proportional to positive weights; zeros are excluded."""
+    from numbers import Real
+    size = _size(size)
+    rng = random.Random(random_state)
+    scores = []
+    for index,weight in enumerate(weights):
+        if isinstance(weight,bool) or not isinstance(weight,Real):
+            raise ValueError("weights must be nonnegative finite numbers")
+        try:
+            weight = float(weight)
+        except (OverflowError,ValueError):
+            raise ValueError("weights must be finite") from None
+        if not math.isfinite(weight) or weight < 0:
+            raise ValueError("weights must be nonnegative finite numbers")
+        if weight:
+            # Log race times avoid overflow for tiny weights.
+            u = 1.0-rng.random()
+            while u == 1.0:
+                u = 1.0-rng.random()
+            scores.append((math.log(-math.log(u))-math.log(weight),index))
+    if size > len(scores):
+        raise ValueError("not enough positive weights")
+    return [index for _,index in sorted(scores)[:size]]
