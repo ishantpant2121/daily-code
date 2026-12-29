@@ -107,3 +107,19 @@ def normalize_rows(rows, *, norm="l2"):
         denom = math.fsum(map(abs,scaled)) if norm == "l1" else math.sqrt(math.fsum(v*v for v in scaled))
         result.append([v / denom for v in scaled])
     return result
+
+
+def categorical_crosses(rows, columns):
+    """Create tuple-valued interactions from distinct selected columns."""
+    columns = tuple(columns)
+    if not columns or any(type(i) is not int or i < 0 for i in columns) or len(set(columns)) != len(columns):
+        raise ValueError("columns must be distinct nonnegative integers")
+    result = []
+    for row in rows:
+        row = list(row)
+        if max(columns) >= len(row):
+            raise ValueError("column index exceeds row width")
+        crossed = tuple(row[i] for i in columns)
+        hash(crossed)
+        result.append(crossed)
+    return result
