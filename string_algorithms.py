@@ -218,3 +218,27 @@ def longest_common_substring(first,second):
                     best_length,best_start=length,start
         previous=current
     return first[best_start:best_start+best_length]
+
+
+def minimum_covering_substring(text, required):
+    """Return shortest substring containing required character multiplicities; ties prefer earliest."""
+    from collections import Counter
+    need = Counter(required)
+    if not need:
+        return ""
+    missing = sum(need.values())
+    left = 0
+    best = None
+    for right,char in enumerate(text):
+        if need[char] > 0:
+            missing -= 1
+        need[char] -= 1
+        while not missing:
+            if best is None or right-left+1 < best[1]-best[0]:
+                best = (left,right+1)
+            first = text[left]
+            need[first] += 1
+            if need[first] > 0:
+                missing += 1
+            left += 1
+    return "" if best is None else text[best[0]:best[1]]
