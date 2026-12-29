@@ -205,3 +205,28 @@ def davies_bouldin_score(
         if all(math.isfinite(value) for value in cluster_ratios)
         else math.inf
     )
+
+
+def calinski_harabasz_score(features,labels):
+    """Between/within cluster dispersion adjusted for cluster and sample counts.
+
+    Zero within-cluster dispersion makes the ratio undefined and raises ValueError.
+    """
+    from fractions import Fraction
+    matrix=_matrix(features)
+    _,groups=_cluster_groups(labels,len(matrix))
+    exact=[[Fraction(x) for x in row] for row in matrix]
+    n,k,width=len(exact),len(groups),len(exact[0])
+    global_mean=[sum(row[j] for row in exact)/n for j in range(width)]
+    between=within=Fraction(0)
+    for indices in groups.values():
+        size=len(indices)
+        center=[sum(exact[i][j] for i in indices)/size for j in range(width)]
+        between+=size*sum((a-b)**2 for a,b in zip(center,global_mean))
+        within+=sum((exact[i][j]-center[j])**2 for i in indices for j in range(width))
+    if not within:
+        raise ValueError("within-cluster dispersion is zero")
+    try:
+        return float(between*(n-k)/(within*(k-1)))
+    except OverflowError:
+        raise ValueError("cluster score exceeds finite range") from None
