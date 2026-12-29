@@ -162,3 +162,20 @@ def quantile_shifts(reference, observed, quantiles=(0.1,0.5,0.9)):
     if not result:
         raise ValueError("at least one quantile is required")
     return result
+
+
+def missing_rate(values):
+    """Fraction of None or real NaN entries; do not treat zero as missing."""
+    count=missing=0
+    for value in values:
+        count+=1
+        if value is None or (isinstance(value,Real) and value!=value):
+            missing+=1
+    if not count:
+        raise ValueError("sample must not be empty")
+    return missing/count
+
+
+def missing_rate_shift(reference, observed):
+    """Signed observed-minus-reference missing-rate difference."""
+    return missing_rate(observed)-missing_rate(reference)
