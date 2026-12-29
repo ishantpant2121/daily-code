@@ -117,3 +117,22 @@ def exponential_moving_average(values, alpha):
             raise ValueError("smoothed value exceeds finite float range")
         result.append(weighted)
     return result
+
+
+def autocorrelation(values, lag=1):
+    """Biased sample autocorrelation using the full-series mean and variance."""
+    if type(lag) is not int or lag<0:
+        raise ValueError("lag must be a nonnegative integer")
+    data=_finite_series(values)
+    if len(data)<2 or lag>=len(data):
+        raise ValueError("lag must be smaller than a series of at least two values")
+    # Rational centering also preserves variance of large near-equal floats.
+    from fractions import Fraction
+    exact=[Fraction(x) for x in data]
+    center=sum(exact)/len(exact)
+    centered=[x-center for x in exact]
+    denominator=sum(x*x for x in centered)
+    if not denominator:
+        raise ValueError("autocorrelation is undefined for a constant series")
+    numerator=sum(centered[i]*centered[i-lag] for i in range(lag,len(data)))
+    return float(numerator/denominator)
