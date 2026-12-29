@@ -136,3 +136,21 @@ def autocorrelation(values, lag=1):
         raise ValueError("autocorrelation is undefined for a constant series")
     numerator=sum(centered[i]*centered[i-lag] for i in range(lag,len(data)))
     return float(numerator/denominator)
+
+
+def mean_absolute_scaled_error(actual, predicted, history, *, period=1):
+    """Scale mean forecast absolute error by in-sample seasonal-naive MAE."""
+    from fractions import Fraction
+    _positive_integer(period,"period")
+    a,p,h=map(_finite_series,(actual,predicted,history))
+    if not a or len(a)!=len(p) or len(h)<=period:
+        raise ValueError("paired forecasts and sufficient history required")
+    a,p,h=([Fraction(x) for x in data] for data in (a,p,h))
+    numerator=sum(abs(x-y) for x,y in zip(a,p))/len(a)
+    denominator=sum(abs(h[i]-h[i-period]) for i in range(period,len(h)))/(len(h)-period)
+    if not denominator:
+        raise ValueError("seasonal-naive error is zero")
+    try:
+        return float(numerator/denominator)
+    except OverflowError:
+        raise ValueError("scaled error exceeds finite float range") from None
