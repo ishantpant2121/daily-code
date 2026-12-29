@@ -23,6 +23,7 @@ py-modules = [
     "data_splitting",
     "decision_tree",
     "decision_tree_regressor",
+    "distribution_drift",
     "gradient_boosting_regressor",
     "day1",
     "day2",

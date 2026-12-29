@@ -34,3 +34,26 @@ def ks_distance(reference, observed):
             j += 1
         maximum = max(maximum, abs(i * len(b) - j * len(a)))
     return maximum / (len(a) * len(b))
+
+
+def wasserstein_distance(reference, observed):
+    """One-dimensional Wasserstein-1 distance in the original sample units."""
+    from fractions import Fraction
+    a,b = _sample(reference),_sample(observed)
+    i=j=0
+    previous=min(a[0],b[0])
+    area=Fraction(0)
+    denominator=len(a)*len(b)
+    while i<len(a) or j<len(b):
+        x=min(a[i] if i<len(a) else float("inf"),
+              b[j] if j<len(b) else float("inf"))
+        area += (Fraction(x)-Fraction(previous))*abs(i*len(b)-j*len(a))
+        while i<len(a) and a[i]==x:
+            i+=1
+        while j<len(b) and b[j]==x:
+            j+=1
+        previous=x
+    try:
+        return float(area/denominator)
+    except OverflowError:
+        raise ValueError("distance exceeds finite floating-point range") from None
