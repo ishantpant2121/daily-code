@@ -675,3 +675,27 @@ def eulerian_trail(edges):
         else:
             path.append(stack.pop())
     return path[::-1] if len(used)==total else None
+
+
+def dag_longest_path(graph,start,goal):
+    """Return maximum-weight directed DAG path (cost,path) or None if unreachable."""
+    adjacency={node:[(v,_validated_weight(w,allow_negative=True)) for v,w in edges]
+               for node,edges in graph.items()}
+    adjacency.setdefault(start,[])
+    order=topological_sort({u:[v for v,_ in edges] for u,edges in adjacency.items()})
+    costs={start:0.0}
+    predecessor={}
+    for u in order:
+        if u not in costs:
+            continue
+        for v,w in adjacency.get(u,()):
+            candidate=_add_finite_cost(costs[u],w,"DAG longest path")
+            if v not in costs or candidate>costs[v]:
+                costs[v]=candidate
+                predecessor[v]=u
+    if goal not in costs:
+        return None
+    path=[goal]
+    while path[-1]!=start:
+        path.append(predecessor[path[-1]])
+    return costs[goal],path[::-1]
