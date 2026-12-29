@@ -58,6 +58,7 @@ py-modules = [
     "preprocessing",
     "recursion",
     "regression_metrics",
+    "sampling",
     "searching",
     "sorting",
     "split_conformal",
