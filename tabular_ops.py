@@ -68,3 +68,31 @@ def group_numeric_summary(records, *, by, value):
         except OverflowError:
             raise ValueError("group sum exceeds finite float range") from None
     return result
+
+
+def join_rows(left, right, *, on, how="inner"):
+    """Yield pairs of records for inner, left or full joins.
+
+    Duplicate keys expand to all matches. None is a regular key value, not SQL NULL.
+    Unmatched sides are represented by None; source mappings are not modified.
+    """
+    if how not in ("inner","left","full"):
+        raise ValueError("unsupported join type")
+    fields=_fields(on)
+    index={}
+    right_rows=list(right)
+    for position,row in enumerate(right_rows):
+        index.setdefault(_key(row,fields),[]).append(position)
+    matched=set()
+    for row in left:
+        positions=index.get(_key(row,fields),())
+        if positions:
+            for position in positions:
+                matched.add(position)
+                yield row,right_rows[position]
+        elif how in ("left","full"):
+            yield row,None
+    if how=="full":
+        for position,row in enumerate(right_rows):
+            if position not in matched:
+                yield None,row
