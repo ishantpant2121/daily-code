@@ -119,3 +119,28 @@ def fixed_histogram(values, boundaries):
     for value in _sample(values):
         counts[bisect_right(converted,value)]+=1
     return counts
+
+
+def population_stability_index(reference, observed, boundaries, *, pseudocount=0.5):
+    """Compute smoothed PSI on common fixed histogram bins (natural logarithm).
+
+    A positive additive pseudocount avoids zero-probability singularities.
+    """
+    import math
+    if (isinstance(pseudocount,bool) or not isinstance(pseudocount,Real)
+            or not 0 < pseudocount <= 1e12):
+        raise ValueError("pseudocount must be positive and at most 1e12")
+    alpha=float(pseudocount)
+    if not isfinite(alpha) or alpha<=0:
+        raise ValueError("invalid pseudocount")
+    boundaries=list(boundaries)
+    a,b=fixed_histogram(reference,boundaries),fixed_histogram(observed,boundaries)
+    # Calculate log probabilities without underflowing tiny pseudocounts.
+    den_a=sum(a)+len(a)*alpha
+    den_b=sum(b)+len(b)*alpha
+    terms=[]
+    for x,y in zip(a,b):
+        px,py=(x+alpha)/den_a,(y+alpha)/den_b
+        log_ratio=math.log(x+alpha)-math.log(den_a)-math.log(y+alpha)+math.log(den_b)
+        terms.append((px-py)*log_ratio)
+    return max(0.0,math.fsum(terms))
