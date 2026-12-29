@@ -67,3 +67,31 @@ def rolling_mean(values, width):
         if len(window)==width:
             result.append(float(total/width))
     return result
+
+
+def rolling_variance(values, width, *, sample=False):
+    """Compute complete-window variance using exact finite-float intermediates."""
+    from collections import deque
+    from fractions import Fraction
+    _positive_integer(width,"width")
+    if type(sample) is not bool or (sample and width<2):
+        raise ValueError("sample variance needs width >= 2")
+    window=deque()
+    total=squares=Fraction(0)
+    result=[]
+    for value in values:
+        number=Fraction(_finite_series([value])[0])
+        window.append(number)
+        total+=number
+        squares+=number*number
+        if len(window)>width:
+            old=window.popleft()
+            total-=old
+            squares-=old*old
+        if len(window)==width:
+            variance=(squares-total*total/width)/(width-int(sample))
+            try:
+                result.append(float(variance))
+            except OverflowError:
+                raise ValueError("variance exceeds finite float range") from None
+    return result
