@@ -125,3 +125,16 @@ def exponential_search(values: Sequence[int], target: int) -> int:
 def count_occurrences(values: Sequence[int], target: int) -> int:
     """Count matching elements in sorted input in O(log n) time."""
     return upper_bound(values, target) - lower_bound(values, target)
+
+
+def first_true_index(start, stop, predicate):
+    """Return first integer in [start, stop) with a true monotone predicate, or stop."""
+    if type(start) is not int or type(stop) is not int or start > stop:
+        raise ValueError("require integer start <= stop")
+    while start < stop:
+        mid = start+(stop-start)//2
+        if predicate(mid):
+            stop = mid
+        else:
+            start = mid+1
+    return start
