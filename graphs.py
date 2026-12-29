@@ -641,3 +641,37 @@ def undirected_cuts(nodes, edges):
             else:
                 low[u]=min(low[u],discovered[v])
     return [e for i,e in enumerate(edges) if i in bridges],[name for i,name in enumerate(names) if i in cuts]
+
+
+def eulerian_trail(edges):
+    """Return a path using each undirected edge exactly once, or None if impossible.
+
+    Parallel edges and self-loops are legitimate distinct edges. No edges returns [].
+    """
+    adjacency={}
+    total=0
+    for eid,(a,b) in enumerate(edges):
+        adjacency.setdefault(a,[]).append((b,eid))
+        adjacency.setdefault(b,[]).append((a,eid))
+        total+=1
+    if not total:
+        return []
+    odd=[node for node,neighbors in adjacency.items() if len(neighbors)%2]
+    if len(odd) not in (0,2):
+        return None
+    start=odd[0] if odd else next(iter(adjacency))
+    used=set()
+    path=[]
+    stack=[start]
+    while stack:
+        node=stack[-1]
+        neighbors=adjacency[node]
+        while neighbors and neighbors[-1][1] in used:
+            neighbors.pop()
+        if neighbors:
+            next_node,eid=neighbors.pop()
+            used.add(eid)
+            stack.append(next_node)
+        else:
+            path.append(stack.pop())
+    return path[::-1] if len(used)==total else None
