@@ -78,3 +78,32 @@ def precision_recall_at_k(labels,k,*,total_relevant=None):
     top=values[:k]
     hits=sum(top)
     return (hits/len(top) if top else 0.0,hits/total if total else 0.0)
+
+
+def average_precision_at_k(labels,k,*,total_relevant=None):
+    """Sum precisions at relevant ranks, normalized by min(k,total relevant)."""
+    if type(k) is not int or k<1:
+        raise ValueError("k must be a positive integer")
+    values=_binary_ranking(labels)
+    available=sum(values)
+    total=available if total_relevant is None else total_relevant
+    if type(total) is not int or total<available:
+        raise ValueError("total_relevant cannot be less than observed relevance")
+    hits=0
+    precisions=[]
+    for rank,label in enumerate(values[:k],1):
+        if label:
+            hits+=1
+            precisions.append(hits/rank)
+    denominator=min(k,total)
+    return math.fsum(precisions)/denominator if denominator else 0.0
+
+
+def mean_average_precision_at_k(queries,k):
+    """Unweighted mean AP across complete ranked query labels."""
+    if type(k) is not int or k<1:
+        raise ValueError("k must be a positive integer")
+    scores=[average_precision_at_k(query,k) for query in queries]
+    if not scores:
+        raise ValueError("at least one query is required")
+    return math.fsum(scores)/len(scores)
