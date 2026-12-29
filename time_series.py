@@ -95,3 +95,25 @@ def rolling_variance(values, width, *, sample=False):
             except OverflowError:
                 raise ValueError("variance exceeds finite float range") from None
     return result
+
+
+def exponential_moving_average(values, alpha):
+    """Initialize with the first observation, then apply causal EWMA smoothing."""
+    if isinstance(alpha,bool) or not isinstance(alpha,Real) or not 0<alpha<=1:
+        raise ValueError("alpha must be in (0,1]")
+    alpha=float(alpha)
+    if alpha==0:
+        raise ValueError("alpha underflows to zero")
+    result=[]
+    for value in values:
+        number=_finite_series([value])[0]
+        if not result:
+            result.append(number)
+            continue
+        previous=result[-1]
+        scale=max(abs(previous),abs(number))
+        weighted=0.0 if scale==0 else scale*((1-alpha)*(previous/scale)+alpha*(number/scale))
+        if not math.isfinite(weighted):
+            raise ValueError("smoothed value exceeds finite float range")
+        result.append(weighted)
+    return result
