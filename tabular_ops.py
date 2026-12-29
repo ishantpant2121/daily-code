@@ -126,3 +126,21 @@ def deduplicate_rows(records, *, by, keep="first"):
             del retained[key]
         retained[key]=row
     return list(retained.values())
+
+
+def grouped_lag(records, *, by, value, lag=1, default=None):
+    """Return each row's earlier group value; caller must supply chronological order."""
+    from collections import deque
+    if type(lag) is not int or lag<1:
+        raise ValueError("lag must be a positive integer")
+    fields=_fields(by)
+    groups={}
+    result=[]
+    for row in records:
+        key=_key(row,fields)
+        if value not in row:
+            raise ValueError("record missing value field")
+        history=groups.setdefault(key,deque(maxlen=lag))
+        result.append(history[0] if len(history)==lag else default)
+        history.append(row[value])
+    return result
