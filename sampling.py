@@ -97,3 +97,18 @@ def weighted_sample_indices(weights, size, *, random_state=None):
     if size > len(scores):
         raise ValueError("not enough positive weights")
     return [index for _,index in sorted(scores)[:size]]
+
+
+def moving_block_bootstrap_indices(population_size, block_size, *, sample_size=None, random_state=None):
+    """Resample contiguous non-circular blocks to preserve local temporal dependence."""
+    population_size = _size(population_size,"population_size")
+    block_size = _size(block_size,"block_size")
+    sample_size = population_size if sample_size is None else _size(sample_size)
+    if not 1 <= block_size <= population_size:
+        raise ValueError("block_size must be between one and population_size")
+    rng = random.Random(random_state)
+    result = []
+    while len(result) < sample_size:
+        start = rng.randrange(population_size-block_size+1)
+        result.extend(range(start,start+min(block_size,sample_size-len(result))))
+    return result
