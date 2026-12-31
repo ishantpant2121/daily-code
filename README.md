@@ -495,3 +495,7 @@ row normalization, categorical interactions and quantile clipping.
 moving-block, grouped-permutation and balanced sampling. Seeded examples use
 local random generators and do not alter global random state. Fit encoders
 and clippers only on training data; keep the holdout isolated.
+
+## Data preparation and algorithm tools
+
+See [data preparation and algorithm tools](docs/data_algorithm_tools.md) for streaming moments, time-aware alignment, event aggregation, missing-value handling, weighted summaries and additional graph, string, and interval algorithms.
